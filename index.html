@@ -588,8 +588,12 @@
           }
           entry.el.style.clipPath = "";
           entry.el.style.opacity = "";
+          entry.state = "intact";
+          entry.activeButterflies = 0;
           entry.el.classList.add("is-fast-reset");
           entry.el.classList.remove(
+            "is-away",
+            "is-landing",
             "is-tiedye",
             "is-peacock",
             "is-christmas",
@@ -2522,17 +2526,19 @@
             const dy = homeY - b.y;
             const dist = Math.hypot(dx, dy);
 
-            if (dist < 10) {
+            if (dist < (b.fastReset ? 18 : 10)) {
               // Landed softly
-              b.entry.activeButterflies -= 1;
-              if (b.entry.state === "away") {
-                b.entry.state = "landing";
-                b.entry.el.classList.remove("is-away");
-                b.entry.el.classList.add("is-landing");
-              }
-              if (b.entry.activeButterflies <= 0) {
-                b.entry.state = "intact";
-                b.entry.cooldownUntil = performance.now() + 450;
+              if (!b.fastReset) {
+                b.entry.activeButterflies -= 1;
+                if (b.entry.state === "away") {
+                  b.entry.state = "landing";
+                  b.entry.el.classList.remove("is-away");
+                  b.entry.el.classList.add("is-landing");
+                }
+                if (b.entry.activeButterflies <= 0) {
+                  b.entry.state = "intact";
+                  b.entry.cooldownUntil = performance.now() + 450;
+                }
               }
               spawnMote(homeX, homeY, 0, -0.2, 2.0);
               butterflies.splice(i, 1);
