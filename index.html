@@ -79,6 +79,22 @@
       width: 0.28em;
     }
 
+    @media (max-width: 768px) and (orientation: portrait) {
+      main {
+        padding-bottom: 5.5rem;
+      }
+      .shimmer-text {
+        font-size: clamp(2.1rem, 11vw, 3.6rem);
+        line-height: 1.18;
+      }
+      .word {
+        display: block;
+      }
+      .space {
+        display: none;
+      }
+    }
+
     .char {
       position: relative;
       display: inline-block;
@@ -207,6 +223,9 @@
     }
 
     /* Sakura */
+    body[data-effect="sakura"] #butterfly-canvas {
+      z-index: 4;
+    }
     body[data-effect="sakura"] .char::after {
       background-image: linear-gradient(145deg, #fff1f2 0%, #fbcfe8 48%, #f472b6 100%);
       background-size: 180% 180%;
@@ -614,6 +633,10 @@
         for (const p of petals) {
           p.fastReset = true;
         }
+        if (sakuraForest) {
+          sakuraForest.fading = true;
+          sakuraForest.fastReset = true;
+        }
         for (const b of bubbles) {
           b.fastReset = true;
         }
@@ -727,6 +750,7 @@
       let width = window.innerWidth;
       let height = window.innerHeight;
       let dpr = Math.min(window.devicePixelRatio || 1, 2);
+      let canvasReady = false;
 
       function resizeCanvas() {
         width = window.innerWidth;
@@ -735,9 +759,27 @@
         canvas.width = Math.floor(width * dpr);
         canvas.height = Math.floor(height * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        if (canvasReady) {
+          if (sakuraForest) {
+            sakuraForest.sprite = buildSakuraForestSprite();
+          }
+          if (feathers.length > 0) {
+            const baseLen = Math.min(width * 0.34, height * 0.44, 340);
+            for (const pf of feathers) {
+              pf.length = baseLen * (0.74 + 0.34 * Math.sin(pf.t * Math.PI));
+            }
+          }
+        }
       }
       resizeCanvas();
       window.addEventListener("resize", resizeCanvas);
+      window.addEventListener("orientationchange", () => {
+        setTimeout(() => {
+          resizeCanvas();
+          syncShimmerDelays();
+        }, 120);
+      });
 
       // Iridescent palette matching the shimmering text
       const PALETTES = [
@@ -922,6 +964,177 @@
         }
       }
 
+      let sakuraForest = null;
+      let sakuraForestCooldownUntil = 0;
+      canvasReady = true;
+
+      function drawSakuraBlossom(sctx, x, y, r, color) {
+        sctx.save();
+        sctx.translate(x, y);
+        sctx.rotate(Math.random() * Math.PI * 2);
+        sctx.fillStyle = color;
+        for (let p = 0; p < 5; p++) {
+          sctx.rotate((Math.PI * 2) / 5);
+          sctx.beginPath();
+          sctx.ellipse(0, -r * 0.58, r * 0.36, r * 0.52, 0, 0, Math.PI * 2);
+          sctx.fill();
+        }
+        sctx.fillStyle = "#be185d";
+        sctx.beginPath();
+        sctx.arc(0, 0, r * 0.22, 0, Math.PI * 2);
+        sctx.fill();
+        sctx.restore();
+      }
+
+      function drawBranchTree(sctx, x, y, len, angle, thick, depth, tips) {
+        const ex = x + Math.cos(angle) * len;
+        const ey = y + Math.sin(angle) * len;
+        const mx = (x + ex) / 2 + (Math.random() - 0.5) * len * 0.14;
+        const my = (y + ey) / 2 + (Math.random() - 0.5) * len * 0.1;
+
+        sctx.strokeStyle = "#261720";
+        sctx.lineWidth = thick;
+        sctx.lineCap = "round";
+        sctx.beginPath();
+        sctx.moveTo(x, y);
+        sctx.quadraticCurveTo(mx, my, ex, ey);
+        sctx.stroke();
+
+        if (depth <= 1) {
+          tips.push({ x: ex, y: ey });
+          return;
+        }
+
+        if (depth <= 2) {
+          tips.push({ x: ex, y: ey });
+        }
+        const spread = 0.34 + Math.random() * 0.18;
+        drawBranchTree(sctx, ex, ey, len * 0.72, angle - spread, thick * 0.68, depth - 1, tips);
+        drawBranchTree(sctx, ex, ey, len * 0.72, angle + spread, thick * 0.68, depth - 1, tips);
+        if (depth === 4 && Math.random() < 0.7) {
+          drawBranchTree(sctx, ex, ey, len * 0.62, angle + (Math.random() - 0.5) * 0.2, thick * 0.6, depth - 2, tips);
+        }
+      }
+
+      function buildSakuraForestSprite() {
+        const off = document.createElement("canvas");
+        off.width = Math.max(1, Math.floor(width));
+        off.height = Math.max(1, Math.floor(height));
+        const sctx = off.getContext("2d");
+
+        const isPortraitMobile = width <= 768 && height > width;
+        const bankY = isPortraitMobile ? height * 0.23 : height * 0.40;
+        const waterBottomY = isPortraitMobile ? height * 0.29 : height * 0.46;
+
+        // Soft twilight sky gradient in upper region
+        const sky = sctx.createLinearGradient(0, bankY - height * 0.28, 0, bankY);
+        sky.addColorStop(0, "rgba(15, 18, 34, 0)");
+        sky.addColorStop(0.55, "rgba(42, 24, 48, 0.38)");
+        sky.addColorStop(1, "rgba(56, 30, 56, 0.35)");
+        sctx.fillStyle = sky;
+        sctx.fillRect(0, bankY - height * 0.28, width, height * 0.28);
+
+        // Soft pale moon in upper sky
+        const moonX = width * 0.82;
+        const moonY = height * 0.17;
+        const moonGlow = sctx.createRadialGradient(moonX, moonY, 6, moonX, moonY, 44);
+        moonGlow.addColorStop(0, "rgba(255, 241, 242, 0.85)");
+        moonGlow.addColorStop(0.3, "rgba(251, 207, 232, 0.25)");
+        moonGlow.addColorStop(1, "rgba(251, 207, 232, 0)");
+        sctx.fillStyle = moonGlow;
+        sctx.beginPath();
+        sctx.arc(moonX, moonY, 44, 0, Math.PI * 2);
+        sctx.fill();
+        sctx.fillStyle = "#fff1f2";
+        sctx.beginPath();
+        sctx.arc(moonX, moonY, 12, 0, Math.PI * 2);
+        sctx.fill();
+
+        // Row of detailed branching cherry blossom trees along the upper bank
+        const treeCount = Math.max(7, Math.floor(width / 125));
+        const blossomColors = ["#fff1f2", "#fbcfe8", "#f9a8d4", "#f472b6"];
+
+        for (let i = 0; i < treeCount; i++) {
+          const tx = ((i + 0.5) / treeCount) * width + (Math.random() - 0.5) * 32;
+          const trunkLen = height * (0.075 + Math.random() * 0.035);
+          const tips = [];
+
+          // Recursive gnarled branches
+          drawBranchTree(sctx, tx, bankY + 3, trunkLen, -Math.PI / 2 + (Math.random() - 0.5) * 0.14, 5.5, 4, tips);
+
+          // Render crisp 5-petal sakura blossoms clustered at branch tips
+          for (const tip of tips) {
+            const cluster = 4 + ((Math.random() * 4) | 0);
+            for (let b = 0; b < cluster; b++) {
+              const bx = tip.x + (Math.random() - 0.5) * 26;
+              const by = tip.y + (Math.random() - 0.5) * 18;
+              const br = 3.2 + Math.random() * 3.4;
+              const col = blossomColors[(Math.random() * blossomColors.length) | 0];
+              drawSakuraBlossom(sctx, bx, by, br, col);
+            }
+          }
+        }
+
+        // Mossy/grassy shoreline bank
+        sctx.fillStyle = "#111b1b";
+        sctx.beginPath();
+        sctx.moveTo(0, bankY + 2);
+        sctx.quadraticCurveTo(width * 0.3, bankY - 5, width * 0.55, bankY + 3);
+        sctx.quadraticCurveTo(width * 0.8, bankY + 8, width, bankY - 2);
+        sctx.lineTo(width, bankY + 10);
+        sctx.lineTo(0, bankY + 10);
+        sctx.closePath();
+        sctx.fill();
+
+        // Calm water below the bank, fading smoothly to #06070a just above the headline
+        const waterGrad = sctx.createLinearGradient(0, bankY + 6, 0, waterBottomY);
+        waterGrad.addColorStop(0, "rgba(17, 24, 39, 0.82)");
+        waterGrad.addColorStop(0.55, "rgba(12, 16, 28, 0.65)");
+        waterGrad.addColorStop(1, "rgba(6, 7, 10, 0)");
+        sctx.fillStyle = waterGrad;
+        sctx.fillRect(0, bankY + 6, width, waterBottomY - (bankY + 6));
+
+        // Soft pink blossom & moon reflections on the water surface
+        for (let i = 0; i < treeCount; i++) {
+          const tx = ((i + 0.5) / treeCount) * width;
+          const ref = sctx.createRadialGradient(tx, bankY + 22, 2, tx, bankY + 22, 34);
+          ref.addColorStop(0, "rgba(249, 168, 212, 0.2)");
+          ref.addColorStop(1, "rgba(249, 168, 212, 0)");
+          sctx.fillStyle = ref;
+          sctx.beginPath();
+          sctx.ellipse(tx, bankY + 22, 34, 14, 0, 0, Math.PI * 2);
+          sctx.fill();
+        }
+
+        // Moon reflection column on the water
+        const mRef = sctx.createLinearGradient(moonX, bankY + 6, moonX, waterBottomY - 6);
+        mRef.addColorStop(0, "rgba(255, 241, 242, 0.25)");
+        mRef.addColorStop(1, "rgba(255, 241, 242, 0)");
+        sctx.fillStyle = mRef;
+        sctx.fillRect(moonX - 8, bankY + 6, 16, waterBottomY - bankY - 12);
+
+        return off;
+      }
+
+      function launchSakuraForest() {
+        const now = performance.now();
+        if (sakuraForest) {
+          sakuraForest.holdUntil = now + 2400;
+          sakuraForest.fading = false;
+          return;
+        }
+        if (now < sakuraForestCooldownUntil) return;
+        sakuraForestCooldownUntil = now + 1200;
+
+        sakuraForest = {
+          sprite: buildSakuraForestSprite(),
+          opacity: 0.02,
+          holdUntil: now + 2400,
+          fading: false,
+          fastReset: false,
+        };
+      }
+
       function spawnSakuraForChar(entry) {
         const now = performance.now();
         if (!entry.el.classList.contains("is-sakura")) {
@@ -931,7 +1144,11 @@
         entry.sakuraTimer = setTimeout(() => {
           entry.el.classList.remove("is-sakura");
           entry.sakuraTimer = null;
-        }, 1600);
+        }, 2100);
+
+        if (charEntries.every((e) => e.el.classList.contains("is-sakura"))) {
+          launchSakuraForest();
+        }
 
         if (now - entry.lastSakuraAt < 450 || petals.length >= 42) return;
         entry.lastSakuraAt = now;
@@ -1391,6 +1608,7 @@
       }
 
       function spawnMote(x, y, vx, vy, size = 1.6) {
+        if (motes.length >= 65) return;
         motes.push({
           x,
           y,
@@ -1401,6 +1619,46 @@
           size: size * (0.7 + Math.random() * 0.7),
         });
       }
+
+      // Pre-render each butterfly wing palette onto an offscreen canvas once (eliminates per-frame shadowBlur & gradients)
+      const butterflyWingSprites = PALETTES.map((palette) => {
+        const size = 64;
+        const s = 18;
+        const ox = 16;
+        const oy = 32;
+        const off = document.createElement("canvas");
+        off.width = size;
+        off.height = size;
+        const bctx = off.getContext("2d");
+
+        bctx.translate(ox, oy);
+        bctx.shadowColor = palette.glow;
+        bctx.shadowBlur = 10;
+
+        // Upper forewing
+        bctx.beginPath();
+        bctx.moveTo(0, -s * 0.1);
+        bctx.bezierCurveTo(s * 0.7, -s * 1.15, s * 1.65, -s * 0.75, s * 1.2, s * 0.05);
+        bctx.bezierCurveTo(s * 0.85, s * 0.3, s * 0.3, s * 0.15, 0, s * 0.12);
+        bctx.closePath();
+
+        const grad = bctx.createLinearGradient(0, -s, s * 1.4, s * 0.4);
+        grad.addColorStop(0, palette.inner);
+        grad.addColorStop(1, palette.outer);
+        bctx.fillStyle = grad;
+        bctx.fill();
+
+        // Lower hindwing
+        bctx.beginPath();
+        bctx.moveTo(0, s * 0.08);
+        bctx.bezierCurveTo(s * 0.85, s * 0.15, s * 1.05, s * 0.85, s * 0.45, s * 1.05);
+        bctx.bezierCurveTo(s * 0.15, s * 1.12, s * 0.02, s * 0.55, 0, s * 0.28);
+        bctx.closePath();
+        bctx.fillStyle = palette.outer;
+        bctx.fill();
+
+        return { canvas: off, s, ox, oy, size };
+      });
 
       function spawnButterfliesForChar(entry) {
         const now = performance.now();
@@ -1414,13 +1672,13 @@
         entry.el.classList.remove("is-landing");
         entry.el.classList.add("is-away");
 
-        const count = 2 + (Math.random() < 0.45 ? 1 : 0);
+        const count = 2;
         entry.activeButterflies = count;
 
         for (let i = 0; i < count; i++) {
           const angle = -Math.PI / 2 + (Math.random() - 0.5) * 2.4;
           const speed = 1.8 + Math.random() * 2.4;
-          const palette = PALETTES[(Math.random() * PALETTES.length) | 0];
+          const wingSprite = butterflyWingSprites[(Math.random() * butterflyWingSprites.length) | 0];
 
           butterflies.push({
             entry,
@@ -1428,20 +1686,20 @@
             y: homeY + (Math.random() - 0.5) * rect.height * 0.4,
             vx: Math.cos(angle) * speed,
             vy: Math.sin(angle) * speed - 0.8,
-            size: 6.5 + Math.random() * 5.5,
+            size: 6.5 + Math.random() * 5.0,
             flapPhase: Math.random() * Math.PI * 2,
             flapSpeed: 0.22 + Math.random() * 0.14,
             wanderSeed: Math.random() * 1000,
             wanderAngle: angle,
             age: 0,
-            flightDuration: 110 + Math.random() * 85, // frames before returning
+            flightDuration: 110 + Math.random() * 85,
             returning: false,
             opacity: 0,
-            palette,
+            wingSprite,
           });
 
           // Initial shimmer burst
-          for (let m = 0; m < 3; m++) {
+          for (let m = 0; m < 2; m++) {
             spawnMote(
               homeX + (Math.random() - 0.5) * 14,
               homeY + (Math.random() - 0.5) * 14,
@@ -1496,49 +1754,25 @@
         const flap = Math.cos(b.flapPhase);
         const wingScaleX = 0.22 + 0.78 * Math.abs(flap);
         const heading = Math.atan2(b.vy, b.vx) + Math.PI / 2;
-        const s = b.size;
+        const sp = b.wingSprite;
+        const scale = b.size / sp.s;
 
         ctx.save();
         ctx.translate(b.x, b.y);
         ctx.rotate(heading);
         ctx.globalAlpha = b.opacity;
-        ctx.shadowColor = b.palette.glow;
-        ctx.shadowBlur = 12;
 
-        // Draw left & right wings symmetrically
+        // Draw pre-rendered left & right wing sprites symmetrically
         for (const dir of [-1, 1]) {
           ctx.save();
-          ctx.scale(dir * wingScaleX, 1);
-
-          // Upper forewing
-          ctx.beginPath();
-          ctx.moveTo(0, -s * 0.1);
-          ctx.bezierCurveTo(s * 0.7, -s * 1.15, s * 1.65, -s * 0.75, s * 1.2, s * 0.05);
-          ctx.bezierCurveTo(s * 0.85, s * 0.3, s * 0.3, s * 0.15, 0, s * 0.12);
-          ctx.closePath();
-
-          const grad = ctx.createLinearGradient(0, -s, s * 1.4, s * 0.4);
-          grad.addColorStop(0, b.palette.inner);
-          grad.addColorStop(1, b.palette.outer);
-          ctx.fillStyle = grad;
-          ctx.fill();
-
-          // Lower hindwing
-          ctx.beginPath();
-          ctx.moveTo(0, s * 0.08);
-          ctx.bezierCurveTo(s * 0.85, s * 0.15, s * 1.05, s * 0.85, s * 0.45, s * 1.05);
-          ctx.bezierCurveTo(s * 0.15, s * 1.12, s * 0.02, s * 0.55, 0, s * 0.28);
-          ctx.closePath();
-          ctx.fillStyle = b.palette.outer;
-          ctx.fill();
-
+          ctx.scale(dir * wingScaleX * scale, scale);
+          ctx.drawImage(sp.canvas, -sp.ox, -sp.oy);
           ctx.restore();
         }
 
         // Delicate glowing body
-        ctx.shadowBlur = 6;
         ctx.beginPath();
-        ctx.ellipse(0, s * 0.08, s * 0.09, s * 0.42, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, b.size * 0.08, b.size * 0.09, b.size * 0.42, 0, 0, Math.PI * 2);
         ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
         ctx.fill();
 
@@ -1730,6 +1964,7 @@
           constellations.length > 0 ||
           meteors.length > 0 ||
           petals.length > 0 ||
+          sakuraForest !== null ||
           bubbles.length > 0 ||
           embers.length > 0 ||
           candleBurns.length > 0 ||
@@ -1843,6 +2078,27 @@
             }
             ctx.restore();
           }
+        }
+
+        // Update & draw cherry blossom forest above the letters
+        if (sakuraForest) {
+          const now = performance.now();
+          if (now >= sakuraForest.holdUntil) sakuraForest.fading = true;
+          if (!sakuraForest.fading) {
+            sakuraForest.opacity = Math.min(0.95, sakuraForest.opacity + 0.035);
+          } else {
+            sakuraForest.opacity -= sakuraForest.fastReset ? 0.08 : 0.015;
+            if (sakuraForest.opacity <= 0.01) {
+              sakuraForest = null;
+            }
+          }
+        }
+
+        if (sakuraForest) {
+          ctx.save();
+          ctx.globalAlpha = sakuraForest.opacity;
+          ctx.drawImage(sakuraForest.sprite, 0, 0, width, height);
+          ctx.restore();
         }
 
         // Update & draw sakura petals
