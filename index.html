@@ -39,18 +39,47 @@
       overflow: hidden;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
+      user-select: none;
+    }
+
+    #butterfly-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
     }
 
     main {
+      position: relative;
+      z-index: 5;
       padding: 2rem;
       text-align: center;
     }
 
     .shimmer-text {
+      display: inline-block;
       font-size: clamp(2rem, 6vw, 4.75rem);
       font-weight: 600;
       letter-spacing: -0.04em;
       line-height: 1.08;
+      cursor: default;
+      touch-action: none;
+    }
+
+    .word {
+      display: inline-block;
+      white-space: nowrap;
+    }
+
+    .space {
+      display: inline-block;
+      width: 0.28em;
+    }
+
+    .char {
+      display: inline-block;
       background: linear-gradient(
         110deg,
         rgba(148, 163, 184, 0.45) 0%,
@@ -67,6 +96,31 @@
       color: transparent;
       filter: drop-shadow(0 0 28px rgba(255, 255, 255, 0.08));
       animation: shimmer 4.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      transition:
+        opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 0.45s ease;
+      will-change: opacity, transform, filter;
+    }
+
+    .char.is-away {
+      opacity: 0;
+      transform: translateY(-10px) scale(0.55);
+      filter: blur(6px) drop-shadow(0 0 18px rgba(224, 242, 254, 0.35));
+      transition:
+        opacity 0.22s ease-out,
+        transform 0.28s ease-out,
+        filter 0.28s ease-out;
+    }
+
+    .char.is-landing {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      filter: drop-shadow(0 0 28px rgba(255, 255, 255, 0.14));
+      transition:
+        opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+        transform 0.65s cubic-bezier(0.16, 1, 0.3, 1),
+        filter 0.65s ease;
     }
 
     @keyframes shimmer {
@@ -79,16 +133,358 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .shimmer-text {
+      .char {
         animation: none;
         background-position: 50% 0;
+      }
+      #butterfly-canvas {
+        display: none;
       }
     }
   </style>
 </head>
 <body>
+  <canvas id="butterfly-canvas" aria-hidden="true"></canvas>
   <main>
-    <h1 class="shimmer-text">This is a placeholder</h1>
+    <h1 class="shimmer-text" id="headline" aria-label="This is a placeholder"></h1>
   </main>
+
+  <script>
+    (() => {
+      const TEXT = "This is a placeholder";
+      const headline = document.getElementById("headline");
+      const canvas = document.getElementById("butterfly-canvas");
+      const ctx = canvas.getContext("2d");
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      // Build word & character spans while preserving layout
+      const charEntries = [];
+      const words = TEXT.split(" ");
+      words.forEach((word, wIdx) => {
+        const wordSpan = document.createElement("span");
+        wordSpan.className = "word";
+
+        for (const ch of word) {
+          const span = document.createElement("span");
+          span.className = "char";
+          span.textContent = ch;
+          wordSpan.appendChild(span);
+          charEntries.push({
+            el: span,
+            state: "intact", // "intact" | "away" | "landing"
+            activeButterflies: 0,
+            cooldownUntil: 0,
+          });
+        }
+
+        headline.appendChild(wordSpan);
+        if (wIdx < words.length - 1) {
+          const space = document.createElement("span");
+          space.className = "space";
+          space.innerHTML = "&nbsp;";
+          headline.appendChild(space);
+        }
+      });
+
+      // Sync shimmer wave across the sentence
+      function syncShimmerDelays() {
+        const rect = headline.getBoundingClientRect();
+        if (!rect.width) return;
+        for (const entry of charEntries) {
+          const cRect = entry.el.getBoundingClientRect();
+          const progress = (cRect.left - rect.left) / rect.width;
+          entry.el.style.animationDelay = `${-progress * 0.65}s`;
+        }
+      }
+      syncShimmerDelays();
+      window.addEventListener("resize", syncShimmerDelays);
+
+      if (reducedMotion) return;
+
+      // Canvas sizing
+      let width = window.innerWidth;
+      let height = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      function resizeCanvas() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      resizeCanvas();
+      window.addEventListener("resize", resizeCanvas);
+
+      // Iridescent palette matching the shimmering text
+      const PALETTES = [
+        { outer: "rgba(224, 242, 254, 0.92)", inner: "rgba(255, 255, 255, 0.98)", glow: "rgba(186, 230, 253, 0.55)" },
+        { outer: "rgba(203, 213, 225, 0.9)", inner: "rgba(248, 250, 252, 0.96)", glow: "rgba(226, 232, 240, 0.45)" },
+        { outer: "rgba(165, 180, 252, 0.85)", inner: "rgba(224, 242, 254, 0.96)", glow: "rgba(165, 180, 252, 0.45)" },
+        { outer: "rgba(125, 211, 252, 0.85)", inner: "rgba(255, 255, 255, 0.98)", glow: "rgba(125, 211, 252, 0.5)" },
+      ];
+
+      const butterflies = [];
+      const motes = [];
+
+      function spawnMote(x, y, vx, vy, size = 1.6) {
+        motes.push({
+          x,
+          y,
+          vx: vx + (Math.random() - 0.5) * 0.45,
+          vy: vy + (Math.random() - 0.5) * 0.45 - 0.15,
+          life: 0,
+          maxLife: 28 + Math.random() * 26,
+          size: size * (0.7 + Math.random() * 0.7),
+        });
+      }
+
+      function spawnButterfliesForChar(entry) {
+        const now = performance.now();
+        if (entry.state !== "intact" || now < entry.cooldownUntil) return;
+
+        const rect = entry.el.getBoundingClientRect();
+        const homeX = rect.left + rect.width / 2;
+        const homeY = rect.top + rect.height / 2;
+
+        entry.state = "away";
+        entry.el.classList.remove("is-landing");
+        entry.el.classList.add("is-away");
+
+        const count = 2 + (Math.random() < 0.45 ? 1 : 0);
+        entry.activeButterflies = count;
+
+        for (let i = 0; i < count; i++) {
+          const angle = -Math.PI / 2 + (Math.random() - 0.5) * 2.4;
+          const speed = 1.8 + Math.random() * 2.4;
+          const palette = PALETTES[(Math.random() * PALETTES.length) | 0];
+
+          butterflies.push({
+            entry,
+            x: homeX + (Math.random() - 0.5) * rect.width * 0.6,
+            y: homeY + (Math.random() - 0.5) * rect.height * 0.4,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 0.8,
+            size: 6.5 + Math.random() * 5.5,
+            flapPhase: Math.random() * Math.PI * 2,
+            flapSpeed: 0.22 + Math.random() * 0.14,
+            wanderSeed: Math.random() * 1000,
+            wanderAngle: angle,
+            age: 0,
+            flightDuration: 110 + Math.random() * 85, // frames before returning
+            returning: false,
+            opacity: 0,
+            palette,
+          });
+
+          // Initial shimmer burst
+          for (let m = 0; m < 3; m++) {
+            spawnMote(
+              homeX + (Math.random() - 0.5) * 14,
+              homeY + (Math.random() - 0.5) * 14,
+              Math.cos(angle) * 0.6,
+              Math.sin(angle) * 0.6,
+              1.8
+            );
+          }
+        }
+      }
+
+      // Hover / pointer detection
+      function triggerNearPointer(clientX, clientY) {
+        const radius = 26;
+        for (const entry of charEntries) {
+          if (entry.state !== "intact") continue;
+          const rect = entry.el.getBoundingClientRect();
+          const cx = Math.max(rect.left, Math.min(clientX, rect.right));
+          const cy = Math.max(rect.top, Math.min(clientY, rect.bottom));
+          const dx = clientX - cx;
+          const dy = clientY - cy;
+          if (dx * dx + dy * dy <= radius * radius) {
+            spawnButterfliesForChar(entry);
+          }
+        }
+      }
+
+      window.addEventListener("pointermove", (e) => {
+        triggerNearPointer(e.clientX, e.clientY);
+      });
+
+      window.addEventListener("pointerdown", (e) => {
+        triggerNearPointer(e.clientX, e.clientY);
+      });
+
+      function drawButterfly(b) {
+        const flap = Math.cos(b.flapPhase);
+        const wingScaleX = 0.22 + 0.78 * Math.abs(flap);
+        const heading = Math.atan2(b.vy, b.vx) + Math.PI / 2;
+        const s = b.size;
+
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.rotate(heading);
+        ctx.globalAlpha = b.opacity;
+        ctx.shadowColor = b.palette.glow;
+        ctx.shadowBlur = 12;
+
+        // Draw left & right wings symmetrically
+        for (const dir of [-1, 1]) {
+          ctx.save();
+          ctx.scale(dir * wingScaleX, 1);
+
+          // Upper forewing
+          ctx.beginPath();
+          ctx.moveTo(0, -s * 0.1);
+          ctx.bezierCurveTo(s * 0.7, -s * 1.15, s * 1.65, -s * 0.75, s * 1.2, s * 0.05);
+          ctx.bezierCurveTo(s * 0.85, s * 0.3, s * 0.3, s * 0.15, 0, s * 0.12);
+          ctx.closePath();
+
+          const grad = ctx.createLinearGradient(0, -s, s * 1.4, s * 0.4);
+          grad.addColorStop(0, b.palette.inner);
+          grad.addColorStop(1, b.palette.outer);
+          ctx.fillStyle = grad;
+          ctx.fill();
+
+          // Lower hindwing
+          ctx.beginPath();
+          ctx.moveTo(0, s * 0.08);
+          ctx.bezierCurveTo(s * 0.85, s * 0.15, s * 1.05, s * 0.85, s * 0.45, s * 1.05);
+          ctx.bezierCurveTo(s * 0.15, s * 1.12, s * 0.02, s * 0.55, 0, s * 0.28);
+          ctx.closePath();
+          ctx.fillStyle = b.palette.outer;
+          ctx.fill();
+
+          ctx.restore();
+        }
+
+        // Delicate glowing body
+        ctx.shadowBlur = 6;
+        ctx.beginPath();
+        ctx.ellipse(0, s * 0.08, s * 0.09, s * 0.42, 0, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      let animId = null;
+      function tick() {
+        ctx.clearRect(0, 0, width, height);
+
+        // Update & draw dust motes
+        for (let i = motes.length - 1; i >= 0; i--) {
+          const m = motes[i];
+          m.life += 1;
+          if (m.life >= m.maxLife) {
+            motes.splice(i, 1);
+            continue;
+          }
+          m.x += m.vx;
+          m.y += m.vy;
+          m.vx *= 0.98;
+          m.vy *= 0.98;
+          const alpha = Math.sin((m.life / m.maxLife) * Math.PI) * 0.65;
+          ctx.beginPath();
+          ctx.arc(m.x, m.y, m.size, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(224, 242, 254, ${alpha})`;
+          ctx.fill();
+        }
+
+        // Update & draw butterflies
+        for (let i = butterflies.length - 1; i >= 0; i--) {
+          const b = butterflies[i];
+          b.age += 1;
+
+          // Fade in quickly on takeoff
+          if (!b.returning && b.opacity < 1) {
+            b.opacity = Math.min(1, b.opacity + 0.12);
+          }
+
+          if (!b.returning && b.age >= b.flightDuration) {
+            b.returning = true;
+          }
+
+          if (!b.returning) {
+            // Organic wandering flight around the page
+            const t = b.age * 0.045 + b.wanderSeed;
+            b.wanderAngle += (Math.sin(t * 1.3) + Math.cos(t * 0.7)) * 0.08;
+
+            const desiredVx = Math.cos(b.wanderAngle) * 2.5;
+            const desiredVy = Math.sin(b.wanderAngle) * 2.1 - 0.15;
+
+            b.vx += (desiredVx - b.vx) * 0.045;
+            b.vy += (desiredVy - b.vy) * 0.045;
+
+            // Softly steer away from screen edges
+            const margin = 64;
+            if (b.x < margin) b.vx += 0.22;
+            if (b.x > width - margin) b.vx -= 0.22;
+            if (b.y < margin) b.vy += 0.22;
+            if (b.y > height - margin) b.vy -= 0.22;
+
+            b.x += b.vx;
+            b.y += b.vy;
+            b.flapPhase += b.flapSpeed;
+
+            if (Math.random() < 0.18) {
+              spawnMote(b.x, b.y, -b.vx * 0.15, -b.vy * 0.15, 1.3);
+            }
+          } else {
+            // Softly home back to the character's exact position
+            const rect = b.entry.el.getBoundingClientRect();
+            const homeX = rect.left + rect.width / 2;
+            const homeY = rect.top + rect.height / 2;
+
+            const dx = homeX - b.x;
+            const dy = homeY - b.y;
+            const dist = Math.hypot(dx, dy);
+
+            if (dist < 10) {
+              // Landed softly
+              b.entry.activeButterflies -= 1;
+              if (b.entry.state === "away") {
+                b.entry.state = "landing";
+                b.entry.el.classList.remove("is-away");
+                b.entry.el.classList.add("is-landing");
+              }
+              if (b.entry.activeButterflies <= 0) {
+                b.entry.state = "intact";
+                b.entry.cooldownUntil = performance.now() + 450;
+              }
+              spawnMote(homeX, homeY, 0, -0.2, 2.0);
+              butterflies.splice(i, 1);
+              continue;
+            }
+
+            // Gentle curve + easing deceleration as it approaches
+            const pull = Math.min(0.14, 0.035 + (1 / Math.max(dist, 20)) * 2.2);
+            const targetSpeed = Math.min(5.2, Math.max(1.2, dist * 0.055));
+            const desiredVx = (dx / dist) * targetSpeed;
+            const desiredVy = (dy / dist) * targetSpeed;
+
+            b.vx += (desiredVx - b.vx) * pull;
+            b.vy += (desiredVy - b.vy) * pull;
+
+            b.x += b.vx;
+            b.y += b.vy;
+
+            // Slow wingbeats as it settles in
+            const settleFactor = Math.min(1, dist / 80);
+            b.flapPhase += b.flapSpeed * (0.45 + 0.55 * settleFactor);
+            if (dist < 36) {
+              b.opacity = Math.max(0.15, dist / 36);
+            }
+          }
+
+          drawButterfly(b);
+        }
+
+        animId = requestAnimationFrame(tick);
+      }
+
+      animId = requestAnimationFrame(tick);
+    })();
+  </script>
 </body>
 </html>
