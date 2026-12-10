@@ -564,9 +564,21 @@
     <button
       type="button"
       class="dock-btn is-active"
+      data-effect-btn="embers"
+      aria-label="Warm embers effect"
+      aria-pressed="true"
+      title="Warm Embers"
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3c2.5 3.2 5.5 5.8 5.5 10a5.5 5.5 0 1 1-11 0c0-2.6 1.2-4.7 2.8-6.4.2 1.8 1.2 2.9 2.2 3.4-.3-2.5-.1-4.8.5-7Z" />
+      </svg>
+    </button>
+    <button
+      type="button"
+      class="dock-btn"
       data-effect-btn="butterflies"
       aria-label="Butterflies effect"
-      aria-pressed="true"
+      aria-pressed="false"
       title="Butterflies"
     >
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -593,18 +605,6 @@
         <path d="M12 14.5a2.5 2.5 0 1 0 2.5 4 2.5 2.5 0 1 0-5 0 2.5 2.5 0 1 0 2.5-4Z" />
         <path d="M9.8 13.2a2.5 2.5 0 1 0-4.5 1.5 2.5 2.5 0 1 0 2.5-4.3" />
         <path d="M9.8 10.8a2.5 2.5 0 1 0-2-4.3 2.5 2.5 0 1 0 4.5 1.5" />
-      </svg>
-    </button>
-    <button
-      type="button"
-      class="dock-btn"
-      data-effect-btn="embers"
-      aria-label="Warm embers effect"
-      aria-pressed="false"
-      title="Warm Embers"
-    >
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M12 3c2.5 3.2 5.5 5.8 5.5 10a5.5 5.5 0 1 1-11 0c0-2.6 1.2-4.7 2.8-6.4.2 1.8 1.2 2.9 2.2 3.4-.3-2.5-.1-4.8.5-7Z" />
       </svg>
     </button>
     <button
@@ -788,9 +788,9 @@
 
       // Registry of hover effects
       const EFFECTS = [
+        "embers",
         "butterflies",
         "tiedye",
-        "embers",
         "peacock",
         "christmas",
         "spiderman",
@@ -939,6 +939,10 @@
         if (easterBunny) {
           easterBunny.fading = true;
           easterBunny.fastReset = true;
+        }
+        if (rocketStand) {
+          rocketStand.fading = true;
+          rocketStand.fastReset = true;
         }
         for (const bl of balloons) {
           bl.fastReset = true;
@@ -1138,6 +1142,8 @@
       const candleBurns = [];
       const smokes = [];
       const motes = [];
+      let rocketStand = null;
+      let rocketCooldownUntil = 0;
 
       const meteors = [];
       let meteorCooldownUntil = 0;
@@ -2765,11 +2771,49 @@
         }
       }
 
+      function launchRocketTestStand() {
+        const now = performance.now();
+        if (rocketStand || now < rocketCooldownUntil) return;
+        rocketCooldownUntil = now + 5500;
+
+        const lastEntry = charEntries[charEntries.length - 1];
+        const lastRect = lastEntry ? (lastEntry.rect || lastEntry.el.getBoundingClientRect()) : null;
+        const hRect = headlineRect || headline.getBoundingClientRect();
+        const targetRowY = lastRect ? (lastRect.top + lastRect.bottom) / 2 : (hRect.top + hRect.bottom) / 2;
+
+        const isNarrow = width < 560;
+        const isShort = height < 480;
+        const scale = isShort ? 0.72 : (isNarrow ? 0.60 : 1.0);
+        const standX = isNarrow
+          ? Math.max(32, Math.min(48, hRect.left - 34))
+          : Math.max(76, Math.min(width * 0.14, hRect.left - 78));
+
+        // Align the curved flame duct exit with the bottom row of letters (or full row in landscape)
+        const ductY = targetRowY + 4 * scale;
+
+        rocketStand = {
+          x: standX,
+          ductY,
+          scale,
+          phase: "popup", // "popup" -> "firing" -> "exploded"
+          frame: 0,
+          melt: 0,
+          opacity: 0.05,
+          fading: false,
+          fastReset: false,
+          smokePlumes: [],
+          moltenDrops: [],
+          fireballs: [],
+          sparks: [],
+          debris: [],
+        };
+      }
+
       function spawnEmbersForChar(entry) {
         if (entry.candleBurning || entry.embersRestoreTimer) return;
 
         const { bounds } = sampleCharStrokes(entry.el);
-        const rect = entry.el.getBoundingClientRect();
+        const rect = entry.rect || entry.el.getBoundingClientRect();
         const topPct = bounds ? Math.max(0, (bounds.minY + rect.height / 2) / rect.height) : 0.12;
         const botPct = bounds ? Math.min(1, (bounds.maxY + rect.height / 2) / rect.height) : 0.88;
 
@@ -2781,6 +2825,10 @@
           durationFrames: 115, // ~1.9s semi-slow candle burn down
           fastReset: false,
         });
+
+        if (charEntries.every((e) => e.candleBurning || e.embersRestoreTimer)) {
+          launchRocketTestStand();
+        }
       }
 
       const PINE_COLORS = ["#14532d", "#166534", "#15803d", "#22c55e", "#1e3a2f"];
@@ -3566,6 +3614,7 @@
           easterBunny !== null ||
           embers.length > 0 ||
           candleBurns.length > 0 ||
+          rocketStand !== null ||
           smokes.length > 0 ||
           santaFlight !== null ||
           motes.length > 0;
@@ -4231,6 +4280,397 @@
                 maxAge: 45 + Math.random() * 30,
               });
             }
+          }
+        }
+
+        // Update & draw 2nd-stage rocket test stand, melting flame duct, horizontal exhaust, & explosion
+        if (rocketStand) {
+          const rs = rocketStand;
+          rs.frame += 1;
+
+          if (rs.fading) {
+            rs.opacity -= rs.fastReset ? 0.1 : 0.03;
+            if (rs.opacity <= 0.01) rocketStand = null;
+          } else {
+            if (rs.phase === "popup") {
+              rs.opacity = Math.min(1, rs.opacity + 0.09);
+              if (rs.frame >= 18) {
+                rs.phase = "firing";
+                rs.frame = 0;
+              }
+            } else if (rs.phase === "firing") {
+              rs.opacity = 1;
+              rs.melt = Math.min(1, rs.frame / 64);
+
+              // Horizontal exhaust smoke & orange fire diverted by the flame duct across the letters
+              const exhaustX = rs.x + 26 * rs.scale;
+              const exhaustY = rs.ductY + rs.melt * 5 * rs.scale;
+              for (let s = 0; s < 3; s++) {
+                rs.smokePlumes.push({
+                  x: exhaustX + (Math.random() - 0.3) * 6,
+                  y: exhaustY + (Math.random() - 0.5) * 8 * rs.scale,
+                  vx: (7.5 + Math.random() * 6.5) * rs.scale,
+                  vy: (Math.random() - 0.52) * 1.1,
+                  r: (6 + Math.random() * 8) * rs.scale,
+                  grow: 0.48 * rs.scale,
+                  heat: Math.random() < 0.45 ? 1 : 0.25,
+                  alpha: 0.72 + Math.random() * 0.2,
+                  age: 0,
+                  maxAge: 34 + Math.random() * 20,
+                });
+              }
+
+              // Molten droplets dripping from cherry-red melting flame duct
+              if (rs.melt > 0.45 && Math.random() < 0.45) {
+                rs.moltenDrops.push({
+                  x: rs.x + (Math.random() * 22 - 4) * rs.scale,
+                  y: rs.ductY + (5 + rs.melt * 6) * rs.scale,
+                  vx: (Math.random() - 0.3) * 1.2,
+                  vy: 0.8 + Math.random() * 1.5,
+                  r: 1.5 + Math.random() * 1.6,
+                  alpha: 1,
+                });
+              }
+
+              // Trigger fiery explosion after ~1.05s of static fire
+              if (rs.frame >= 64) {
+                rs.phase = "exploded";
+                rs.frame = 0;
+                const expY = rs.ductY - 30 * rs.scale;
+                for (let f = 0; f < 16; f++) {
+                  const ang = Math.random() * Math.PI * 2;
+                  const spd = (0.8 + Math.random() * 3.8) * rs.scale;
+                  rs.fireballs.push({
+                    x: rs.x + (Math.random() - 0.5) * 18 * rs.scale,
+                    y: expY + (Math.random() - 0.5) * 26 * rs.scale,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd - 1.1,
+                    r: (14 + Math.random() * 18) * rs.scale,
+                    grow: (1.1 + Math.random() * 0.9) * rs.scale,
+                    heat: 1,
+                    alpha: 0.96,
+                  });
+                }
+                for (let sp = 0; sp < 48; sp++) {
+                  const ang = Math.random() * Math.PI * 2;
+                  const spd = (2.5 + Math.random() * 7.5) * rs.scale;
+                  rs.sparks.push({
+                    x: rs.x,
+                    y: expY,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd - 1.8,
+                    size: 1.4 + Math.random() * 2.2,
+                    alpha: 1,
+                    color: sp % 3 === 0 ? "#fef9c3" : sp % 3 === 1 ? "#fb923c" : "#ef4444",
+                  });
+                }
+                for (let d = 0; d < 8; d++) {
+                  const ang = -Math.PI * 0.85 + Math.random() * Math.PI * 0.7;
+                  const spd = (3 + Math.random() * 4.5) * rs.scale;
+                  rs.debris.push({
+                    x: rs.x + (Math.random() - 0.5) * 16,
+                    y: expY + (Math.random() - 0.5) * 20,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd - 1.5,
+                    rot: Math.random() * Math.PI,
+                    vrot: (Math.random() - 0.5) * 0.25,
+                    w: (5 + Math.random() * 7) * rs.scale,
+                    h: (3 + Math.random() * 4) * rs.scale,
+                    alpha: 1,
+                  });
+                }
+              }
+            } else if (rs.phase === "exploded") {
+              if (rs.frame > 95) {
+                rs.fading = true;
+              }
+            }
+          }
+
+          if (rocketStand) {
+            ctx.save();
+            ctx.globalAlpha = rs.opacity;
+
+            // Update & draw horizontal diverted exhaust smoke clouds
+            for (let i = rs.smokePlumes.length - 1; i >= 0; i--) {
+              const p = rs.smokePlumes[i];
+              p.age += 1;
+              p.x += p.vx;
+              p.y += p.vy - p.age * 0.015;
+              p.vx *= 0.975;
+              p.r += p.grow;
+              const life = 1 - p.age / p.maxAge;
+              if (life <= 0) {
+                rs.smokePlumes.splice(i, 1);
+                continue;
+              }
+              ctx.save();
+              ctx.globalAlpha = rs.opacity * p.alpha * life;
+              const isHot = p.heat > 0.5 && p.age < 12;
+              const sg = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, p.r);
+              if (isHot) {
+                sg.addColorStop(0, "rgba(254, 240, 138, 0.9)");
+                sg.addColorStop(0.45, "rgba(251, 146, 60, 0.7)");
+                sg.addColorStop(1, "rgba(226, 232, 240, 0)");
+              } else {
+                sg.addColorStop(0, "rgba(241, 245, 249, 0.58)");
+                sg.addColorStop(0.55, "rgba(148, 163, 184, 0.34)");
+                sg.addColorStop(1, "rgba(100, 116, 139, 0)");
+              }
+              ctx.fillStyle = sg;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+            }
+
+            // Draw 2nd stage & steel test stand (before explosion)
+            if (rs.phase !== "exploded") {
+              const popLift = rs.phase === "popup" ? (1 - rs.frame / 18) * 24 : 0;
+              const shake = rs.phase === "firing" ? (Math.random() - 0.5) * 1.8 : 0;
+
+              ctx.save();
+              ctx.translate(rs.x + shake, rs.ductY + popLift);
+              ctx.scale(rs.scale, rs.scale);
+
+              // Curved steel flame-duct scoop (heats from steel -> orange -> cherry red and sags as it melts)
+              const m = rs.melt;
+              const sag = m * 7;
+              const rCol = Math.round(90 + m * 155);
+              const gCol = Math.round(108 - m * 68 + Math.sin(m * Math.PI) * 38);
+              const bCol = Math.round(128 - m * 112);
+              const ductColor = `rgb(${rCol}, ${gCol}, ${bCol})`;
+              const rimColor = m > 0.45
+                ? `rgb(${Math.min(255, rCol + 25)}, ${Math.min(255, gCol + 45)}, ${bCol})`
+                : "#94a3b8";
+
+              if (m > 0.15) {
+                ctx.fillStyle = `rgba(239, 68, 68, ${m * 0.36})`;
+                ctx.beginPath();
+                ctx.ellipse(6, 5 + sag * 0.5, 26, 15, 0, 0, Math.PI * 2);
+                ctx.fill();
+              }
+
+              // Scoop body (curved funnel catching vertical plume and turning it horizontal)
+              ctx.fillStyle = ductColor;
+              ctx.beginPath();
+              ctx.moveTo(-12, -14);
+              ctx.quadraticCurveTo(-11, 14 + sag, 26, 10 + sag * 0.9);
+              ctx.lineTo(28, 1 + sag * 0.8);
+              ctx.quadraticCurveTo(2, 3 + sag * 0.7, 3, -14);
+              ctx.closePath();
+              ctx.fill();
+
+              // Flared scoop rim & molten cherry-red inner glow
+              ctx.strokeStyle = rimColor;
+              ctx.lineWidth = 1.6;
+              ctx.beginPath();
+              ctx.moveTo(-12, -14);
+              ctx.quadraticCurveTo(-11, 14 + sag, 26, 10 + sag * 0.9);
+              ctx.lineTo(28, 1 + sag * 0.8);
+              ctx.stroke();
+
+              if (m > 0.35) {
+                ctx.strokeStyle = `rgba(254, 202, 202, ${(m - 0.35) * 0.95})`;
+                ctx.lineWidth = 2.2;
+                ctx.beginPath();
+                ctx.moveTo(-4, -10);
+                ctx.quadraticCurveTo(-3, 6 + sag * 0.8, 24, 5 + sag * 0.85);
+                ctx.stroke();
+              }
+
+              // Steel test stand legs, base beam, & diagonal cross-bracing
+              ctx.strokeStyle = "#cbd5e1";
+              ctx.lineWidth = 3;
+              ctx.beginPath();
+              ctx.moveTo(-24, -46);
+              ctx.lineTo(-24, 18);
+              ctx.moveTo(22, -46);
+              ctx.lineTo(22, 18);
+              ctx.moveTo(-29, 18);
+              ctx.lineTo(29, 18);
+              // Cross-bracing
+              ctx.lineWidth = 1.6;
+              ctx.moveTo(-24, -44);
+              ctx.lineTo(22, -14);
+              ctx.moveTo(22, -44);
+              ctx.lineTo(-24, -14);
+              ctx.stroke();
+
+              // Exposed engine bay & metallic plumbing underneath deck
+              ctx.strokeStyle = "#d97706";
+              ctx.lineWidth = 1.5;
+              ctx.beginPath();
+              ctx.moveTo(-8, -44);
+              ctx.quadraticCurveTo(-12, -34, -4, -30);
+              ctx.moveTo(8, -44);
+              ctx.quadraticCurveTo(11, -35, 4, -29);
+              ctx.stroke();
+
+              // Rocket bell nozzle
+              ctx.fillStyle = rs.phase === "firing" ? "#94a3b8" : "#475569";
+              ctx.beginPath();
+              ctx.moveTo(-4, -34);
+              ctx.lineTo(4, -34);
+              ctx.lineTo(8, -21);
+              ctx.lineTo(-8, -21);
+              ctx.closePath();
+              ctx.fill();
+
+              // Firing Mach-diamond jet plume into the flame duct
+              if (rs.phase === "firing") {
+                const flk = 0.88 + Math.random() * 0.25;
+                const plume = ctx.createLinearGradient(0, -21, 0, 2);
+                plume.addColorStop(0, "#ffffff");
+                plume.addColorStop(0.4, "#fef08a");
+                plume.addColorStop(1, "rgba(251, 146, 60, 0.85)");
+                ctx.fillStyle = plume;
+                ctx.beginPath();
+                ctx.moveTo(-6, -21);
+                ctx.lineTo(6, -21);
+                ctx.lineTo(9 * flk, -2);
+                ctx.lineTo(-4 * flk, 2);
+                ctx.closePath();
+                ctx.fill();
+              }
+
+              // Elevated platform deck & safety handrails
+              ctx.fillStyle = "#e2e8f0";
+              ctx.fillRect(-30, -48, 60, 4);
+              ctx.strokeStyle = "#f1f5f9";
+              ctx.lineWidth = 1.4;
+              ctx.beginPath();
+              ctx.moveTo(-29, -48);
+              ctx.lineTo(-29, -60);
+              ctx.lineTo(29, -60);
+              ctx.lineTo(29, -48);
+              for (const rx of [-18, -8, 8, 18]) {
+                ctx.moveTo(rx, -48);
+                ctx.lineTo(rx, -60);
+              }
+              ctx.stroke();
+
+              // Cylindrical 2nd stage tank
+              const tankGrad = ctx.createLinearGradient(-15, -104, 15, -48);
+              tankGrad.addColorStop(0, "#f8fafc");
+              tankGrad.addColorStop(0.55, "#e2e8f0");
+              tankGrad.addColorStop(1, "#94a3b8");
+              ctx.fillStyle = tankGrad;
+              ctx.fillRect(-15, -100, 30, 52);
+
+              // Top adapter dome & hold-down collar
+              ctx.fillStyle = "#cbd5e1";
+              ctx.beginPath();
+              ctx.moveTo(-15, -100);
+              ctx.lineTo(-10, -107);
+              ctx.lineTo(10, -107);
+              ctx.lineTo(15, -100);
+              ctx.closePath();
+              ctx.fill();
+
+              // Oval access hatch & vertical umbilical pipe
+              ctx.strokeStyle = "#64748b";
+              ctx.lineWidth = 1.1;
+              ctx.beginPath();
+              ctx.ellipse(0, -68, 3.4, 5.2, 0, 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.strokeStyle = "#94a3b8";
+              ctx.lineWidth = 1.6;
+              ctx.beginPath();
+              ctx.moveTo(19, -48);
+              ctx.lineTo(19, -98);
+              ctx.stroke();
+
+              ctx.restore();
+            }
+
+            // Molten droplets
+            for (let i = rs.moltenDrops.length - 1; i >= 0; i--) {
+              const md = rs.moltenDrops[i];
+              md.vy += 0.16;
+              md.x += md.vx;
+              md.y += md.vy;
+              md.alpha -= 0.032;
+              if (md.alpha <= 0.02) {
+                rs.moltenDrops.splice(i, 1);
+                continue;
+              }
+              ctx.fillStyle = `rgba(251, 146, 60, ${md.alpha * rs.opacity})`;
+              ctx.beginPath();
+              ctx.arc(md.x, md.y, md.r, 0, Math.PI * 2);
+              ctx.fill();
+            }
+
+            // Explosion fireballs
+            for (let i = rs.fireballs.length - 1; i >= 0; i--) {
+              const fb = rs.fireballs[i];
+              fb.x += fb.vx;
+              fb.y += fb.vy;
+              fb.vx *= 0.94;
+              fb.vy = fb.vy * 0.94 - 0.03;
+              fb.r += fb.grow;
+              fb.grow *= 0.92;
+              fb.alpha -= 0.018;
+              if (fb.alpha <= 0.02) {
+                rs.fireballs.splice(i, 1);
+                continue;
+              }
+              ctx.save();
+              ctx.globalAlpha = rs.opacity * fb.alpha;
+              const fg = ctx.createRadialGradient(fb.x, fb.y, 1, fb.x, fb.y, fb.r);
+              fg.addColorStop(0, "rgba(254, 249, 195, 0.95)");
+              fg.addColorStop(0.32, "rgba(251, 146, 60, 0.88)");
+              fg.addColorStop(0.68, "rgba(220, 38, 38, 0.55)");
+              fg.addColorStop(1, "rgba(68, 64, 60, 0)");
+              ctx.fillStyle = fg;
+              ctx.beginPath();
+              ctx.arc(fb.x, fb.y, fb.r, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+            }
+
+            // Explosion sparks & tumbling stand debris
+            for (let i = rs.sparks.length - 1; i >= 0; i--) {
+              const sp = rs.sparks[i];
+              sp.vy += 0.14;
+              sp.x += sp.vx;
+              sp.y += sp.vy;
+              sp.vx *= 0.97;
+              sp.alpha -= 0.022;
+              if (sp.alpha <= 0.02) {
+                rs.sparks.splice(i, 1);
+                continue;
+              }
+              ctx.save();
+              ctx.globalAlpha = rs.opacity * sp.alpha;
+              ctx.fillStyle = sp.color;
+              ctx.beginPath();
+              ctx.arc(sp.x, sp.y, sp.size, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+            }
+
+            for (let i = rs.debris.length - 1; i >= 0; i--) {
+              const db = rs.debris[i];
+              db.vy += 0.16;
+              db.x += db.vx;
+              db.y += db.vy;
+              db.rot += db.vrot;
+              db.alpha -= 0.018;
+              if (db.alpha <= 0.02) {
+                rs.debris.splice(i, 1);
+                continue;
+              }
+              ctx.save();
+              ctx.globalAlpha = rs.opacity * db.alpha;
+              ctx.translate(db.x, db.y);
+              ctx.rotate(db.rot);
+              ctx.fillStyle = "#cbd5e1";
+              ctx.fillRect(-db.w / 2, -db.h / 2, db.w, db.h);
+              ctx.restore();
+            }
+
+            ctx.restore();
           }
         }
 
