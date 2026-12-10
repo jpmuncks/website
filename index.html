@@ -2772,9 +2772,7 @@
       }
 
       function launchRocketTestStand() {
-        const now = performance.now();
-        if (rocketStand || now < rocketCooldownUntil) return;
-        rocketCooldownUntil = now + 5500;
+        if (rocketStand && !rocketStand.fading) return;
 
         const lastEntry = charEntries[charEntries.length - 1];
         const lastRect = lastEntry ? (lastEntry.rect || lastEntry.el.getBoundingClientRect()) : null;
@@ -4381,7 +4379,7 @@
                 }
               }
             } else if (rs.phase === "exploded") {
-              if (rs.frame > 95) {
+              if (rs.frame > 62) {
                 rs.fading = true;
               }
             }
