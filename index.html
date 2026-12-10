@@ -4517,21 +4517,79 @@
               ctx.closePath();
               ctx.fill();
 
-              // Firing Mach-diamond jet plume into the flame duct
+              // Realistic symmetric vertical rocket plume hitting the duct floor, then diverting horizontally
               if (rs.phase === "firing") {
-                const flk = 0.88 + Math.random() * 0.25;
-                const plume = ctx.createLinearGradient(0, -21, 0, 2);
-                plume.addColorStop(0, "#ffffff");
-                plume.addColorStop(0.4, "#fef08a");
-                plume.addColorStop(1, "rgba(251, 146, 60, 0.85)");
-                ctx.fillStyle = plume;
+                const tNow = performance.now() * 0.036;
+                const flk = 0.94 + Math.sin(tNow) * 0.08;
+                const micro = Math.sin(tNow * 1.9) * 0.5;
+                const sagY = rs.melt * 5;
+                const hitY = 1 + sagY * 0.65;
+
+                // Ambient fiery glow centered under nozzle & duct impingement
+                const halo = ctx.createRadialGradient(0, -10, 2, 0, -9, 20);
+                halo.addColorStop(0, "rgba(254, 240, 138, 0.52)");
+                halo.addColorStop(0.5, "rgba(251, 146, 60, 0.28)");
+                halo.addColorStop(1, "rgba(239, 68, 68, 0)");
+                ctx.fillStyle = halo;
                 ctx.beginPath();
-                ctx.moveTo(-6, -21);
-                ctx.lineTo(6, -21);
-                ctx.lineTo(9 * flk, -2);
-                ctx.lineTo(-4 * flk, 2);
+                ctx.arc(0, -9, 20, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 1) Symmetric vertical supersonic jet straight down from the nozzle to the scoop floor
+                const vertPlume = ctx.createLinearGradient(0, -21, 0, hitY + 2);
+                vertPlume.addColorStop(0, "#fef9c3");
+                vertPlume.addColorStop(0.45, "#fb923c");
+                vertPlume.addColorStop(1, "rgba(234, 88, 12, 0.85)");
+                ctx.fillStyle = vertPlume;
+                ctx.beginPath();
+                ctx.moveTo(-6.2, -21);
+                ctx.bezierCurveTo(-7.2 * flk, -14, -6.4 + micro, -7, -7.0 * flk, hitY);
+                ctx.quadraticCurveTo(0, hitY + 3, 7.0 * flk, hitY);
+                ctx.bezierCurveTo(6.4 + micro, -7, 7.2 * flk, -14, 6.2, -21);
                 ctx.closePath();
                 ctx.fill();
+
+                // 2) Horizontal flame tongue diverted ONLY after impinging on the curved scoop
+                const divPlume = ctx.createLinearGradient(-2, hitY, 30, hitY + 2);
+                divPlume.addColorStop(0, "rgba(254, 240, 138, 0.92)");
+                divPlume.addColorStop(0.45, "rgba(251, 146, 60, 0.85)");
+                divPlume.addColorStop(1, "rgba(234, 88, 12, 0)");
+                ctx.fillStyle = divPlume;
+                ctx.beginPath();
+                ctx.moveTo(-4, hitY - 2);
+                ctx.quadraticCurveTo(10, hitY + 5, 29 * flk, hitY + 3);
+                ctx.lineTo(29 * flk, hitY - 3);
+                ctx.quadraticCurveTo(10, hitY - 2, 4, hitY - 5);
+                ctx.closePath();
+                ctx.fill();
+
+                // Inner symmetric incandescent white-yellow core
+                const corePlume = ctx.createLinearGradient(0, -21, 0, hitY);
+                corePlume.addColorStop(0, "#ffffff");
+                corePlume.addColorStop(0.6, "#fef9c3");
+                corePlume.addColorStop(1, "rgba(253, 224, 71, 0.15)");
+                ctx.fillStyle = corePlume;
+                ctx.beginPath();
+                ctx.moveTo(-3.8, -21);
+                ctx.quadraticCurveTo(-4.4, -12, 0, hitY - 1);
+                ctx.quadraticCurveTo(4.4, -12, 3.8, -21);
+                ctx.closePath();
+                ctx.fill();
+
+                // Symmetric Mach shock diamonds straight down the vertical axis
+                ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+                for (let d = 0; d < 2; d++) {
+                  const dy = -17 + d * 6.2 + Math.sin(tNow * 1.8 + d) * 0.6;
+                  const dw = 2.5 - d * 0.4;
+                  const dh = 2.8;
+                  ctx.beginPath();
+                  ctx.moveTo(0, dy - dh);
+                  ctx.lineTo(dw, dy);
+                  ctx.lineTo(0, dy + dh);
+                  ctx.lineTo(-dw, dy);
+                  ctx.closePath();
+                  ctx.fill();
+                }
               }
 
               // Elevated platform deck & safety handrails
