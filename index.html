@@ -293,6 +293,44 @@
       transition: opacity 0.06s ease-out;
     }
 
+    /* Musical Chairs */
+    .char.is-chair {
+      transition: none;
+    }
+
+    .char.is-chair-hidden {
+      opacity: 0;
+    }
+
+    /* Alarm Clock 8-Segment LED */
+    .char.is-clock {
+      opacity: 0;
+      transition: opacity 0.12s ease-out;
+    }
+
+    /* Frozen Ice */
+    .char.is-ice {
+      animation: none;
+      background: linear-gradient(
+        160deg,
+        #ffffff 0%,
+        #e0f2fe 22%,
+        #7dd3fc 48%,
+        #e0f2fe 68%,
+        #38bdf8 88%,
+        #bae6fd 100%
+      );
+      background-size: 100% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      -webkit-text-stroke: 0.75px rgba(255, 255, 255, 0.78);
+      filter: drop-shadow(0 0 9px rgba(125, 211, 252, 0.82)) drop-shadow(0 2px 3px rgba(14, 116, 144, 0.6));
+      transition:
+        filter 0.28s ease-out,
+        -webkit-text-stroke 0.28s ease-out;
+    }
+
     /* Spider-Man */
     body[data-effect="spiderman"] .char::after {
       background-image: linear-gradient(
@@ -691,6 +729,23 @@
     <button
       type="button"
       class="dock-btn"
+      data-effect-btn="clock"
+      aria-label="Alarm clock 8-segment LED effect"
+      aria-pressed="false"
+      title="Alarm Clock"
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="13" r="6.8" />
+        <polyline points="12 9.5 12 13 14.5 14.5" />
+        <path d="M4.5 6.8a2.6 2.6 0 0 1 3.7-3.6" />
+        <path d="M19.5 6.8a2.6 2.6 0 0 0-3.7-3.6" />
+        <path d="M7.5 19 6 21" />
+        <path d="M16.5 19 18 21" />
+      </svg>
+    </button>
+    <button
+      type="button"
+      class="dock-btn"
       data-effect-btn="easter"
       aria-label="Easter eggs and bunny effect"
       aria-pressed="false"
@@ -759,6 +814,36 @@
         <path d="M18.8 6 20 4.5" />
       </svg>
     </button>
+    <button
+      type="button"
+      class="dock-btn"
+      data-effect-btn="chairs"
+      aria-label="Musical Chairs circle lap effect"
+      aria-pressed="false"
+      title="Musical Chairs"
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3" />
+        <polyline points="19.5 4.2 19.5 7.5 16.2 7.5" />
+        <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none" />
+      </svg>
+    </button>
+    <button
+      type="button"
+      class="dock-btn"
+      data-effect-btn="ice"
+      aria-label="Frozen ice letters effect"
+      aria-pressed="false"
+      title="Ice"
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="12" y1="3" x2="12" y2="21" />
+        <line x1="4.2" y1="7.5" x2="19.8" y2="16.5" />
+        <line x1="19.8" y1="7.5" x2="4.2" y2="16.5" />
+        <polyline points="9.5 5 12 7.2 14.5 5" />
+        <polyline points="9.5 19 12 16.8 14.5 19" />
+      </svg>
+    </button>
     <span class="dock-divider" aria-hidden="true"></span>
     <button
       type="button"
@@ -796,11 +881,14 @@
         "spiderman",
         "constellations",
         "sakura",
+        "clock",
         "easter",
         "ocean",
         "balloons",
         "america",
         "bananas",
+        "chairs",
+        "ice",
       ];
       let currentEffect = EFFECTS[0];
 
@@ -819,6 +907,8 @@
             "oceanTimer",
             "americaTimer",
             "bananasTimer",
+            "clockTimer",
+            "iceTimer",
             "embersTimer",
             "embersRestoreTimer",
           ]) {
@@ -830,9 +920,12 @@
           entry.el.style.clipPath = "";
           entry.el.style.opacity = "";
           entry.el.style.width = "";
+          entry.el.style.transform = "";
+          entry.el.style.filter = "";
           entry.state = "intact";
           entry.activeButterflies = 0;
           entry.balloonActive = false;
+          entry.chairActive = false;
           entry.el.classList.add("is-fast-reset");
           entry.el.classList.remove(
             "is-away",
@@ -849,6 +942,10 @@
             "is-balloon",
             "is-america",
             "is-bananas",
+            "is-chair",
+            "is-chair-hidden",
+            "is-clock",
+            "is-ice",
             "is-embers",
             "is-burned"
           );
@@ -946,6 +1043,34 @@
         }
         for (const bl of balloons) {
           bl.fastReset = true;
+        }
+        for (const cl of chairLetters) {
+          cl.fastReset = true;
+        }
+        if (chairFusion) {
+          chairFusion.fastReset = true;
+        }
+        for (const fp of fusionParticles) {
+          fp.fastReset = true;
+        }
+        for (const cc of clockChars) {
+          cc.fading = true;
+          cc.fastReset = true;
+        }
+        if (clockScene) {
+          clockScene.fading = true;
+          clockScene.fastReset = true;
+        }
+        for (const ic of iceChars) {
+          ic.fading = true;
+          ic.fastReset = true;
+        }
+        for (const fl of iceFlakes) {
+          fl.fastReset = true;
+        }
+        if (iceScene) {
+          iceScene.fading = true;
+          iceScene.fastReset = true;
         }
         for (const cf of confetti) {
           cf.fastReset = true;
@@ -1117,6 +1242,17 @@
         return base + Math.sin(x * 0.008) * 6 + Math.cos(x * 0.0035) * 5;
       }
       const balloons = [];
+      const chairLetters = [];
+      let chairFusion = null;
+      const fusionParticles = [];
+      const clockChars = [];
+      let clockPulseUntil = 0;
+      let clockScene = null;
+      let clockSceneCooldownUntil = 0;
+      const iceChars = [];
+      const iceFlakes = [];
+      let iceScene = null;
+      let iceCooldownUntil = 0;
       const confetti = [];
       let confettiCooldownUntil = 0;
       const fireworks = [];
@@ -1713,6 +1849,448 @@
         if (charEntries.every((e) => e.el.classList.contains("is-balloon"))) {
           launchConfettiExplosion();
         }
+      }
+
+      function getChairCircle() {
+        const dockClear = height < 480 ? 52 : (width < 560 ? 110 : 80);
+        const availH = Math.max(180, height - dockClear);
+        const cx = width * 0.5;
+        const cy = availH * 0.48;
+        const r = Math.max(92, Math.min(width * 0.36, availH * 0.36, 290));
+        return { cx, cy, r };
+      }
+
+      function drawPlasmaDot(x, y, r, alpha, heat, phase) {
+        if (alpha <= 0.01) return;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+
+        const coronaR = r * (2.3 + 0.25 * Math.sin(phase * 2.1));
+        const grad = ctx.createRadialGradient(x, y, r * 0.15, x, y, coronaR);
+        if (heat > 0.5) {
+          const h = Math.min(1, (heat - 0.5) / 0.5);
+          grad.addColorStop(0, "#ffffff");
+          grad.addColorStop(0.28, h > 0.55 ? "#fef08a" : "#f0abfc");
+          grad.addColorStop(0.58, h > 0.55 ? "rgba(249, 115, 22, 0.75)" : "rgba(168, 85, 247, 0.72)");
+          grad.addColorStop(1, "rgba(239, 68, 68, 0)");
+        } else {
+          grad.addColorStop(0, "#ffffff");
+          grad.addColorStop(0.28, "#e9d5ff");
+          grad.addColorStop(0.58, "rgba(168, 85, 247, 0.72)");
+          grad.addColorStop(0.82, "rgba(126, 34, 206, 0.28)");
+          grad.addColorStop(1, "rgba(88, 28, 135, 0)");
+        }
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(x, y, coronaR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Rippling plasma lobes around the white-hot core
+        ctx.fillStyle = heat > 0.72 ? "rgba(254, 240, 138, 0.52)" : "rgba(216, 180, 254, 0.52)";
+        ctx.beginPath();
+        ctx.ellipse(x, y, r * 1.18, r * 0.82, phase, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(x, y, r * 1.12, r * 0.78, -phase * 1.35 + 1.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        // White-hot plasma core
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(x, y, r * 0.52, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function getChairPolar(cl, r) {
+        const u = Math.min(1, cl.age / cl.totalFrames);
+        const easeU = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+        const theta = cl.theta0 + Math.PI * 2 * easeU;
+        const dEaseDu = u < 0.5 ? 4 * u : 4 * (1 - u);
+        const omega0 = (Math.PI * 2 / cl.totalFrames) * dEaseDu;
+
+        let rad = r;
+        let vRad0 = 0;
+        if (u < 0.25) {
+          const s = u / 0.25;
+          const smooth = s * s * (3 - 2 * s);
+          rad = cl.r0 + (r - cl.r0) * smooth;
+          vRad0 = (r - cl.r0) * 6 * s * (1 - s) * (4 / cl.totalFrames);
+        } else if (u > 0.75) {
+          const s = (u - 0.75) / 0.25;
+          const smooth = s * s * (3 - 2 * s);
+          rad = r + (cl.r0 - r) * smooth;
+          vRad0 = (cl.r0 - r) * 6 * s * (1 - s) * (4 / cl.totalFrames);
+        }
+        return { theta, rad, omega0, vRad0 };
+      }
+
+      function launchChairFusion() {
+        if (chairFusion) return;
+        const { r } = getChairCircle();
+        const items = chairLetters.map((cl) => {
+          const { theta, rad, omega0, vRad0 } = getChairPolar(cl, r);
+          return { cl, startTheta: theta, startRad: rad, omega0, vRad0 };
+        });
+        if (items.length === 0) return;
+
+        // Sort by current angle around circle so spacing out never crosses paths
+        const tau = Math.PI * 2;
+        items.sort((a, b) => ((a.startTheta % tau) + tau) % tau - (((b.startTheta % tau) + tau) % tau));
+        const baseAngle = ((items[0].startTheta % tau) + tau) % tau;
+        const n = items.length;
+
+        items.forEach((item, idx) => {
+          const curMod = ((item.startTheta % tau) + tau) % tau;
+          const slotAngle = baseAngle + (idx / n) * tau;
+          let delta = slotAngle - curMod;
+          while (delta > Math.PI) delta -= tau;
+          while (delta < -Math.PI) delta += tau;
+          item.cl.fTheta = item.startTheta;
+          item.cl.freeTheta = item.startTheta;
+          item.cl.fOmega = item.omega0;
+          item.cl.fRad = item.startRad;
+          item.cl.freeRad = item.startRad;
+          item.cl.fVRad = item.vRad0;
+          item.cl.fDotMix = item.cl.dotMix || 0;
+          item.cl.fDelta = delta;
+        });
+
+        chairFusion = {
+          phase: "space", // "space" -> "compress" -> "explode"
+          age: 0,
+          totalAge: 0,
+          spaceFrames: 55,
+          compressFrames: 125,
+          spaceSpanFrames: 86, // spaceFrames + 25% of compressFrames
+          radBlendFrames: 55,
+          explodeFrames: 95,
+          spinAngle: 0,
+          omega: 0.064,
+          flashAlpha: 0,
+          shockRadius: 0,
+          shockAlpha: 0,
+          restored: false,
+          fastReset: false,
+        };
+      }
+
+      function spawnChairForChar(entry) {
+        if (entry.chairActive) return;
+        entry.chairActive = true;
+        entry.el.style.transform = "";
+        entry.el.classList.remove("is-chair-hidden");
+        entry.el.classList.add("is-chair");
+
+        const rect = entry.el.getBoundingClientRect();
+        const homeX = rect.left + rect.width / 2;
+        const homeY = rect.top + rect.height / 2;
+        const { cx, cy } = getChairCircle();
+        const dx = homeX - cx;
+        const dy = homeY - cy;
+
+        chairLetters.push({
+          entry,
+          homeX,
+          homeY,
+          r0: Math.max(2, Math.hypot(dx, dy)),
+          theta0: Math.atan2(dy, dx),
+          age: 0,
+          totalFrames: 175,
+          dotMix: 0,
+          fastReset: false,
+        });
+
+        if (charEntries.every((e) => e.chairActive)) {
+          launchChairFusion();
+        }
+      }
+
+      const CLOCK_SEGMENTS = {
+        T: ["a", "m"],
+        h: ["f", "e", "g", "c"],
+        i: ["m_low", "dp_top"],
+        s: ["a", "f", "g", "c", "d"],
+        a: ["a", "b", "c", "d", "e", "g"],
+        p: ["a", "b", "e", "f", "g"],
+        l: ["f", "e"],
+        c: ["g", "e", "d"],
+        e: ["a", "b", "d", "e", "f", "g"],
+        o: ["g", "c", "d", "e"],
+        d: ["b", "c", "d", "e", "g"],
+        r: ["e", "g"],
+      };
+
+      function drawLedSegment(x1, y1, x2, y2, thick, lit, alpha) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const len = Math.hypot(dx, dy);
+        if (len < 2) return;
+        const ux = dx / len;
+        const uy = dy / len;
+        const px = -uy;
+        const py = ux;
+        const hw = thick * 0.5;
+        const gap = Math.min(1.4, len * 0.1);
+        const sx = x1 + ux * gap;
+        const sy = y1 + uy * gap;
+        const ex = x2 - ux * gap;
+        const ey = y2 - uy * gap;
+        const tip = Math.min(hw * 0.9, (len - 2 * gap) * 0.25);
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(sx + ux * tip + px * hw, sy + uy * tip + py * hw);
+        ctx.lineTo(ex - ux * tip + px * hw, ey - uy * tip + py * hw);
+        ctx.lineTo(ex, ey);
+        ctx.lineTo(ex - ux * tip - px * hw, ey - uy * tip - py * hw);
+        ctx.lineTo(sx + ux * tip - px * hw, sy + uy * tip - py * hw);
+        ctx.closePath();
+
+        if (lit) {
+          ctx.shadowColor = "rgba(239, 68, 68, 0.85)";
+          ctx.shadowBlur = 10;
+          ctx.fillStyle = "#ff3b30";
+          ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = "rgba(254, 202, 202, 0.55)";
+          ctx.beginPath();
+          ctx.moveTo(sx + ux * tip * 0.7, sy + uy * tip * 0.7);
+          ctx.lineTo(ex - ux * tip * 0.7, ey - uy * tip * 0.7);
+          ctx.strokeStyle = "rgba(254, 202, 202, 0.45)";
+          ctx.lineWidth = Math.max(0.8, thick * 0.24);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = "rgba(239, 68, 68, 0.09)";
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function spawnClockForChar(entry) {
+        if (clockScene) return;
+        const now = performance.now();
+        if (!entry.el.classList.contains("is-clock")) {
+          entry.el.classList.add("is-clock");
+        }
+        if (entry.clockTimer) clearTimeout(entry.clockTimer);
+        entry.clockTimer = setTimeout(() => {
+          if (clockScene && !clockScene.fading) return;
+          entry.el.classList.remove("is-clock");
+          entry.clockTimer = null;
+        }, 2600);
+
+        const existing = clockChars.find((cc) => cc.entry === entry);
+        if (existing) {
+          existing.holdUntil = now + 2550;
+          existing.fading = false;
+        } else {
+          const ch = entry.el.textContent;
+          clockChars.push({
+            entry,
+            ch,
+            segs: CLOCK_SEGMENTS[ch] || ["a", "b", "c", "d", "e", "f"],
+            opacity: 0.15,
+            holdUntil: now + 2550,
+            fading: false,
+            fastReset: false,
+          });
+        }
+
+        if (charEntries.every((e) => e.el.classList.contains("is-clock"))) {
+          clockPulseUntil = now + 2400;
+          launchClockScene();
+        }
+      }
+
+      function launchClockScene() {
+        const now = performance.now();
+        if (clockScene || now < clockSceneCooldownUntil) return;
+        clockSceneCooldownUntil = now + 5000;
+
+        for (const e of charEntries) {
+          if (e.clockTimer) {
+            clearTimeout(e.clockTimer);
+            e.clockTimer = null;
+          }
+        }
+        for (const cc of clockChars) {
+          cc.fading = false;
+          cc.holdUntil = now + 6800;
+        }
+
+        clockScene = {
+          age: 0,
+          opacity: 0.05,
+          holdUntil: now + 5600,
+          fading: false,
+          fastReset: false,
+          snoozed: false,
+          snoozePress: 0,
+          zs: [],
+        };
+      }
+
+      function sampleCharBottomAnchors(el, count) {
+        const rect = el.getBoundingClientRect();
+        const style = getComputedStyle(el);
+        const w = Math.max(16, Math.ceil(rect.width) + 8);
+        const h = Math.max(24, Math.ceil(rect.height) + 8);
+        glyphCanvas.width = w;
+        glyphCanvas.height = h;
+        glyphCtx.clearRect(0, 0, w, h);
+        glyphCtx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        glyphCtx.textAlign = "center";
+        glyphCtx.textBaseline = "alphabetic";
+        const metrics = glyphCtx.measureText(el.textContent);
+        const fontSizePx = parseFloat(style.fontSize) || 48;
+        const fontAscent = metrics.fontBoundingBoxAscent ?? fontSizePx * 0.78;
+        const fontDescent = metrics.fontBoundingBoxDescent ?? fontSizePx * 0.22;
+        const baselineY = (h - (fontAscent + fontDescent)) / 2 + fontAscent;
+        glyphCtx.fillStyle = "#ffffff";
+        glyphCtx.fillText(el.textContent, w / 2, baselineY);
+
+        const data = glyphCtx.getImageData(0, 0, w, h).data;
+        const colBottom = new Array(w).fill(-1);
+        let minX = w;
+        let maxX = -1;
+        for (let x = 0; x < w; x++) {
+          for (let y = h - 1; y >= 0; y--) {
+            if (data[(y * w + x) * 4 + 3] > 90) {
+              colBottom[x] = y;
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+              break;
+            }
+          }
+        }
+        if (maxX <= minX) {
+          return [{ dx: 0, dy: rect.height * 0.28 }];
+        }
+
+        const anchors = [];
+        const span = maxX - minX;
+        for (let i = 0; i < count; i++) {
+          const frac = count === 1 ? 0.5 : 0.1 + (i / (count - 1)) * 0.8;
+          const targetX = Math.round(minX + frac * span + (Math.random() - 0.5) * Math.max(1, span * 0.08));
+          const px = Math.max(minX, Math.min(maxX, targetX));
+          // Find nearest inked column if this exact column is empty
+          let py = colBottom[px];
+          if (py < 0) {
+            for (let d = 1; d <= 4 && py < 0; d++) {
+              if (px - d >= 0 && colBottom[px - d] >= 0) py = colBottom[px - d];
+              else if (px + d < w && colBottom[px + d] >= 0) py = colBottom[px + d];
+            }
+          }
+          if (py >= 0) {
+            anchors.push({
+              dx: px - w / 2,
+              dy: py - h / 2 - 1.5,
+            });
+          }
+        }
+        return anchors.length > 0 ? anchors : [{ dx: 0, dy: rect.height * 0.28 }];
+      }
+
+      function spawnIceForChar(entry) {
+        const now = performance.now();
+        if (!entry.el.classList.contains("is-ice")) {
+          entry.el.classList.add("is-ice");
+        }
+        if (entry.iceTimer) clearTimeout(entry.iceTimer);
+        entry.iceTimer = setTimeout(() => {
+          entry.el.classList.remove("is-ice");
+          entry.iceTimer = null;
+        }, 2800);
+
+        const rect = entry.el.getBoundingClientRect();
+        // Spawn cold frost crystals drifting down from the letter
+        for (let k = 0; k < 3; k++) {
+          iceFlakes.push({
+            x: rect.left + Math.random() * rect.width,
+            y: rect.top + Math.random() * rect.height * 0.7,
+            vx: (Math.random() - 0.5) * 0.6,
+            vy: 0.45 + Math.random() * 0.8,
+            size: 1.8 + Math.random() * 2.4,
+            rot: Math.random() * Math.PI,
+            spin: (Math.random() - 0.5) * 0.05,
+            age: 0,
+            maxAge: 55 + Math.floor(Math.random() * 35),
+            fastReset: false,
+          });
+        }
+
+        if (charEntries.every((e) => e.el.classList.contains("is-ice"))) {
+          launchIceScene();
+          if (iceFlakes.length < 110) {
+            for (let k = 0; k < 42; k++) {
+              iceFlakes.push({
+                x: Math.random() * width,
+                y: -10 - Math.random() * 80,
+                vx: (Math.random() - 0.5) * 0.9,
+                vy: 0.9 + Math.random() * 1.4,
+                size: 2.2 + Math.random() * 3.0,
+                rot: Math.random() * Math.PI,
+                spin: (Math.random() - 0.5) * 0.06,
+                age: 0,
+                maxAge: 140 + Math.floor(Math.random() * 60),
+                fastReset: false,
+              });
+            }
+          }
+        }
+
+        const existing = iceChars.find((ic) => ic.entry === entry);
+        if (existing) {
+          existing.holdUntil = now + 2750;
+          existing.fading = false;
+          return;
+        }
+
+        // Generate sharp translucent icicles hanging directly from the actual glyph's bottom contour
+        const count = rect.width > 24 ? 4 : 2;
+        const anchors = sampleCharBottomAnchors(entry.el, count);
+        const icicles = anchors.map((pt) => ({
+          dx: pt.dx,
+          dy: pt.dy,
+          w: 3.0 + Math.random() * 2.2,
+          len: 8 + Math.random() * 13,
+        }));
+
+        iceChars.push({
+          entry,
+          icicles,
+          opacity: 0.1,
+          holdUntil: now + 2750,
+          fading: false,
+          fastReset: false,
+        });
+      }
+
+      function launchIceScene() {
+        const now = performance.now();
+        if (iceScene) {
+          iceScene.holdUntil = now + 6200;
+          iceScene.fading = false;
+          return;
+        }
+        if (now < iceCooldownUntil) return;
+        iceCooldownUntil = now + 4500;
+
+        iceScene = {
+          x: -48,
+          vx: width < 520 ? 2.15 : Math.max(3.2, width / 330),
+          yaw: 0,
+          omega: 0.135,
+          opacity: 0.05,
+          holdUntil: now + 6200,
+          fading: false,
+          fastReset: false,
+          exited: false,
+          sprays: [],
+        };
       }
 
       const CONFETTI_COLORS = [
@@ -3379,6 +3957,12 @@
               spawnAmericaForChar(entry);
             } else if (currentEffect === "bananas") {
               spawnBananasForChar(entry);
+            } else if (currentEffect === "chairs") {
+              spawnChairForChar(entry);
+            } else if (currentEffect === "clock") {
+              spawnClockForChar(entry);
+            } else if (currentEffect === "ice") {
+              spawnIceForChar(entry);
             } else if (currentEffect === "spiderman") {
               spawnSpidermanForChar(entry);
             } else if (currentEffect === "embers") {
@@ -3616,6 +4200,14 @@
           oceanCrab !== null ||
           oceanSand !== null ||
           balloons.length > 0 ||
+          chairLetters.length > 0 ||
+          chairFusion !== null ||
+          fusionParticles.length > 0 ||
+          clockChars.length > 0 ||
+          clockScene !== null ||
+          iceChars.length > 0 ||
+          iceFlakes.length > 0 ||
+          iceScene !== null ||
           confetti.length > 0 ||
           fireworks.length > 0 ||
           jungleScene !== null ||
@@ -4115,6 +4707,1190 @@
           ctx.globalAlpha = alpha;
           ctx.fillStyle = cf.color;
           ctx.fillRect(-cf.w / 2, -cf.h / 2, cf.w, cf.h);
+          ctx.restore();
+        }
+
+        // Update Musical Chairs shared-circle lap letters & all-selected fusion finale
+        if (chairFusion) {
+          const cf = chairFusion;
+          const { cx, cy, r } = getChairCircle();
+          const step = cf.fastReset ? 6 : 1;
+          cf.age += step;
+          cf.totalAge += step;
+
+          if (cf.phase === "space") {
+            const spT = Math.min(1, cf.totalAge / cf.spaceSpanFrames);
+            const posBlend = spT * spT * spT * (spT * (spT * 6 - 15) + 10);
+            const radT = Math.min(1, cf.totalAge / cf.radBlendFrames);
+            const radBlend = radT * radT * radT * (radT * (radT * 6 - 15) + 10);
+            cf.spinAngle += cf.omega;
+
+            for (const cl of chairLetters) {
+              // C1-continuous velocity match from each letter's exact pre-trigger omega0 & vRad0
+              cl.fOmega += (cf.omega - cl.fOmega) * 0.08;
+              cl.freeTheta += cl.fOmega;
+              cl.fVRad *= 0.92;
+              cl.freeRad += cl.fVRad;
+
+              const targetTheta = cl.fTheta + cl.fDelta + cf.spinAngle;
+              const theta = cl.freeTheta * (1 - posBlend) + targetTheta * posBlend;
+              const rad = cl.freeRad * (1 - radBlend) + r * radBlend;
+              const x = cx + Math.cos(theta) * rad;
+              const y = cy + Math.sin(theta) * rad;
+
+              cl.fDotMix += (1 - cl.fDotMix) * 0.14;
+              const letterScale = Math.max(0.15, 1 - 0.85 * cl.fDotMix);
+              const letterAlpha = Math.max(0, 1 - Math.pow(cl.fDotMix, 1.6));
+              cl.entry.el.style.transform = `translate3d(${(x - cl.homeX).toFixed(2)}px, ${(y - cl.homeY).toFixed(2)}px, 0) scale(${letterScale.toFixed(3)})`;
+              cl.entry.el.style.filter = cl.fDotMix > 0.02 ? `blur(${(cl.fDotMix * 3.2).toFixed(2)}px) brightness(${(1 + 1.1 * cl.fDotMix).toFixed(2)})` : "";
+              cl.entry.el.style.opacity = letterAlpha.toFixed(3);
+              if (cl.fDotMix > 0.02) {
+                const dotR = 2.0 + 5.0 * cl.fDotMix;
+                drawPlasmaDot(x, y, dotR, Math.min(1, cl.fDotMix * 1.15), 0, cf.totalAge * 0.14 + cl.theta0);
+              }
+            }
+
+            if (cf.age >= cf.spaceFrames) {
+              cf.phase = "compress";
+              cf.age = 0;
+            }
+          } else if (cf.phase === "compress") {
+            const t = Math.min(1, cf.age / cf.compressFrames);
+            const spT = Math.min(1, cf.totalAge / cf.spaceSpanFrames);
+            const posBlend = spT * spT * spT * (spT * (spT * 6 - 15) + 10);
+
+            // Slower inward collapse with steeper, higher-end-speed chaotic acceleration
+            cf.omega = 0.064 + 1.05 * Math.pow(t, 2.8);
+            cf.spinAngle += cf.omega;
+            const targetRad = Math.max(4, r * Math.pow(1 - t, 1.25));
+            const chaosEnv = Math.pow(t, 2.1);
+
+            for (let idx = 0; idx < chairLetters.length; idx++) {
+              const cl = chairLetters[idx];
+              if (posBlend < 1) {
+                cl.fOmega += (cf.omega - cl.fOmega) * 0.1;
+                cl.freeTheta += cl.fOmega;
+              }
+              const baseTheta = cl.fTheta + cl.fDelta + cf.spinAngle;
+              const smoothTheta = posBlend < 1 ? cl.freeTheta * (1 - posBlend) + baseTheta * posBlend : baseTheta;
+
+              const radJitter = Math.sin(cf.age * 1.95 + idx * 2.37) * 12 * chaosEnv * (1 - t * 0.45);
+              const angJitter = Math.cos(cf.age * 2.35 + idx * 1.73) * 0.18 * chaosEnv;
+              const rad = Math.max(2, targetRad + radJitter);
+              const theta = smoothTheta + angJitter;
+              const x = cx + Math.cos(theta) * rad;
+              const y = cy + Math.sin(theta) * rad;
+
+              cl.fDotMix += (1 - cl.fDotMix) * 0.2;
+              const letterScale = Math.max(0.15, 1 - 0.85 * cl.fDotMix);
+              const letterAlpha = Math.max(0, 1 - Math.pow(cl.fDotMix, 1.6));
+              cl.entry.el.style.transform = `translate3d(${(x - cl.homeX).toFixed(2)}px, ${(y - cl.homeY).toFixed(2)}px, 0) scale(${letterScale.toFixed(3)})`;
+              cl.entry.el.style.filter = cl.fDotMix > 0.02 ? `blur(${(cl.fDotMix * 3.2).toFixed(2)}px) brightness(${(1 + 1.1 * cl.fDotMix).toFixed(2)})` : "";
+              cl.entry.el.style.opacity = letterAlpha.toFixed(3);
+              if (cl.fDotMix > 0.02) {
+                const dotR = 2.0 + 5.0 * cl.fDotMix;
+                drawPlasmaDot(x, y, dotR, Math.min(1, cl.fDotMix * 1.15), t, cf.totalAge * (0.14 + 0.25 * t) + idx);
+              }
+            }
+
+            // Only ignite the fusion core right as the letters collapse into the center
+            if (t > 0.88) {
+              const coreT = Math.pow((t - 0.88) / 0.12, 1.5);
+              const coreR = 10 + 48 * coreT;
+              const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, coreR);
+              grad.addColorStop(0, `rgba(255, 255, 255, ${(0.95 * coreT).toFixed(3)})`);
+              grad.addColorStop(0.42, `rgba(253, 224, 71, ${(0.72 * coreT).toFixed(3)})`);
+              grad.addColorStop(0.75, `rgba(249, 115, 22, ${(0.38 * coreT).toFixed(3)})`);
+              grad.addColorStop(1, "rgba(239, 68, 68, 0)");
+              ctx.fillStyle = grad;
+              ctx.beginPath();
+              ctx.arc(cx, cy, coreR, 0, Math.PI * 2);
+              ctx.fill();
+            }
+
+            if (cf.age >= cf.compressFrames) {
+              // Detonate fusion explosion!
+              for (const cl of chairLetters) {
+                cl.entry.el.classList.add("is-chair-hidden");
+                cl.entry.el.style.transform = "";
+                cl.entry.el.style.filter = "";
+                cl.entry.el.style.opacity = "";
+              }
+              cf.phase = "explode";
+              cf.age = 0;
+              cf.flashAlpha = 0.98;
+              cf.shockRadius = 10;
+              cf.shockAlpha = 0.95;
+
+              const FUSION_COLORS = ["#ffffff", "#fef9c3", "#fde047", "#fb923c", "#f97316", "#ef4444"];
+              for (let p = 0; p < 95; p++) {
+                const ang = (p / 95) * Math.PI * 2 + (Math.random() - 0.5) * 0.14;
+                const spd = 3.5 + Math.random() * 12;
+                fusionParticles.push({
+                  x: cx,
+                  y: cy,
+                  vx: Math.cos(ang) * spd,
+                  vy: Math.sin(ang) * spd,
+                  size: 1.8 + Math.random() * 3.6,
+                  color: FUSION_COLORS[p % FUSION_COLORS.length],
+                  age: 0,
+                  maxAge: 42 + Math.floor(Math.random() * 38),
+                  fastReset: false,
+                });
+              }
+            }
+          } else {
+            // Explode phase: expanding shockwave, nuclear flash, and clean letter restoration
+            const t = Math.min(1, cf.age / cf.explodeFrames);
+            cf.flashAlpha *= cf.fastReset ? 0.72 : 0.89;
+            cf.shockRadius += cf.fastReset ? 18 : 11.5;
+            cf.shockAlpha *= cf.fastReset ? 0.78 : 0.92;
+
+            if (cf.flashAlpha > 0.01) {
+              const flashR = 95 + (1 - cf.flashAlpha) * 200;
+              const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, flashR);
+              grad.addColorStop(0, `rgba(255, 255, 255, ${cf.flashAlpha.toFixed(3)})`);
+              grad.addColorStop(0.28, `rgba(254, 240, 138, ${(cf.flashAlpha * 0.85).toFixed(3)})`);
+              grad.addColorStop(0.58, `rgba(249, 115, 22, ${(cf.flashAlpha * 0.58).toFixed(3)})`);
+              grad.addColorStop(0.84, `rgba(220, 38, 38, ${(cf.flashAlpha * 0.25).toFixed(3)})`);
+              grad.addColorStop(1, "rgba(185, 28, 28, 0)");
+              ctx.fillStyle = grad;
+              ctx.beginPath();
+              ctx.arc(cx, cy, flashR, 0, Math.PI * 2);
+              ctx.fill();
+            }
+
+            if (cf.shockAlpha > 0.02) {
+              ctx.save();
+              ctx.strokeStyle = `rgba(254, 240, 138, ${cf.shockAlpha.toFixed(3)})`;
+              ctx.lineWidth = 3.4 * cf.shockAlpha + 0.8;
+              ctx.beginPath();
+              ctx.arc(cx, cy, cf.shockRadius, 0, Math.PI * 2);
+              ctx.stroke();
+
+              ctx.strokeStyle = `rgba(249, 115, 22, ${(cf.shockAlpha * 0.65).toFixed(3)})`;
+              ctx.lineWidth = 2.0 * cf.shockAlpha + 0.5;
+              ctx.beginPath();
+              ctx.arc(cx, cy, cf.shockRadius * 0.76, 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.restore();
+            }
+
+            if (!cf.restored && (t >= 0.42 || cf.fastReset)) {
+              cf.restored = true;
+              for (const cl of chairLetters) {
+                cl.entry.chairActive = false;
+                cl.entry.el.style.transform = "";
+                cl.entry.el.classList.remove("is-chair", "is-chair-hidden");
+              }
+              chairLetters.length = 0;
+            }
+
+            if (cf.age >= cf.explodeFrames) {
+              chairFusion = null;
+            }
+          }
+        } else if (chairLetters.length > 0) {
+          const { cx, cy, r } = getChairCircle();
+          for (let i = chairLetters.length - 1; i >= 0; i--) {
+            const cl = chairLetters[i];
+            cl.age += cl.fastReset ? 6 : 1;
+            const u = Math.min(1, cl.age / cl.totalFrames);
+            const { theta, rad } = getChairPolar(cl, r);
+
+            let dotMix = 0;
+            if (u >= 0.14 && u <= 0.26) {
+              const s = (u - 0.14) / 0.12;
+              dotMix = s * s * (3 - 2 * s);
+            } else if (u > 0.26 && u < 0.74) {
+              dotMix = 1;
+            } else if (u >= 0.74 && u <= 0.86) {
+              const s = (u - 0.74) / 0.12;
+              dotMix = 1 - s * s * (3 - 2 * s);
+            }
+            cl.dotMix = dotMix;
+
+            const x = cx + Math.cos(theta) * rad;
+            const y = cy + Math.sin(theta) * rad;
+            const letterScale = Math.max(0.15, 1 - 0.85 * dotMix);
+            const letterAlpha = Math.max(0, 1 - Math.pow(dotMix, 1.6));
+            cl.entry.el.style.transform = `translate3d(${(x - cl.homeX).toFixed(2)}px, ${(y - cl.homeY).toFixed(2)}px, 0) scale(${letterScale.toFixed(3)})`;
+            cl.entry.el.style.filter = dotMix > 0.02 ? `blur(${(dotMix * 3.2).toFixed(2)}px) brightness(${(1 + 1.1 * dotMix).toFixed(2)})` : "";
+            cl.entry.el.style.opacity = letterAlpha.toFixed(3);
+
+            if (dotMix > 0.02) {
+              const dotR = 2.0 + 5.0 * dotMix;
+              drawPlasmaDot(x, y, dotR, Math.min(1, dotMix * 1.15), 0, cl.age * 0.14 + cl.theta0);
+            }
+
+            if (cl.age >= cl.totalFrames) {
+              cl.entry.chairActive = false;
+              cl.entry.el.style.transform = "";
+              cl.entry.el.style.filter = "";
+              cl.entry.el.style.opacity = "";
+              cl.entry.el.classList.remove("is-chair");
+              chairLetters.splice(i, 1);
+            }
+          }
+        }
+
+        // Update & draw fusion explosion plasma particles
+        for (let i = fusionParticles.length - 1; i >= 0; i--) {
+          const fp = fusionParticles[i];
+          fp.age += fp.fastReset ? 5 : 1;
+          if (fp.age >= fp.maxAge) {
+            fusionParticles.splice(i, 1);
+            continue;
+          }
+          fp.vx *= 0.955;
+          fp.vy *= 0.955;
+          fp.x += fp.vx;
+          fp.y += fp.vy;
+          const alpha = Math.max(0, 1 - fp.age / fp.maxAge);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.shadowColor = fp.color;
+          ctx.shadowBlur = 8 * alpha;
+          ctx.fillStyle = fp.color;
+          ctx.beginPath();
+          ctx.arc(fp.x, fp.y, fp.size * (0.5 + 0.5 * alpha), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Update & draw 8-segment alarm clock LED letters
+        if (clockChars.length > 0) {
+          const now = performance.now();
+          const sceneActive = clockScene !== null && !clockScene.fading;
+          const pulseActive = now < clockPulseUntil;
+          const pulseMul = pulseActive ? 0.8 + 0.2 * Math.sin(now * 0.016) : 1;
+
+          for (let i = clockChars.length - 1; i >= 0; i--) {
+            const cc = clockChars[i];
+            if (sceneActive) {
+              cc.fading = false;
+              cc.holdUntil = now + 200;
+            } else if (now >= cc.holdUntil) {
+              cc.fading = true;
+            }
+            if (!cc.fading) {
+              cc.opacity = Math.min(1, cc.opacity + 0.16);
+            } else {
+              cc.opacity -= cc.fastReset ? 0.14 : 0.055;
+              if (cc.opacity <= 0.02) {
+                cc.entry.el.classList.remove("is-clock");
+                clockChars.splice(i, 1);
+                continue;
+              }
+            }
+
+            const rect = cc.entry.el.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            const isNarrow = cc.ch === "i" || cc.ch === "l";
+            const boxH = rect.height * 0.68;
+            const boxW = isNarrow
+              ? Math.max(10, Math.min(rect.width * 0.9, boxH * 0.48))
+              : Math.max(14, rect.width * 0.84);
+            const left = cx - boxW * 0.5;
+            const right = cx + boxW * 0.5;
+            const top = cy - boxH * 0.5;
+            const mid = cy;
+            const bot = cy + boxH * 0.5;
+            const thick = Math.max(2.2, Math.min(4.6, boxH * 0.095));
+            const alpha = cc.opacity * pulseMul;
+
+            // Draw unlit ghost segments of the classic 7-segment display
+            const baseSegs = {
+              a: [left, top, right, top],
+              b: [right, top, right, mid],
+              c: [right, mid, right, bot],
+              d: [left, bot, right, bot],
+              e: [left, mid, left, bot],
+              f: [left, top, left, mid],
+              g: [left, mid, right, mid],
+            };
+            for (const key of Object.keys(baseSegs)) {
+              if (!cc.segs.includes(key)) {
+                const [x1, y1, x2, y2] = baseSegs[key];
+                drawLedSegment(x1, y1, x2, y2, thick, false, cc.opacity);
+              }
+            }
+
+            // Draw lit LED segments for this character
+            for (const key of cc.segs) {
+              if (baseSegs[key]) {
+                const [x1, y1, x2, y2] = baseSegs[key];
+                drawLedSegment(x1, y1, x2, y2, thick, true, alpha);
+              } else if (key === "m") {
+                drawLedSegment(cx, top, cx, bot, thick, true, alpha);
+              } else if (key === "m_low") {
+                drawLedSegment(cx, mid - boxH * 0.08, cx, bot, thick, true, alpha);
+              } else if (key === "dp_top") {
+                ctx.save();
+                ctx.globalAlpha = alpha;
+                ctx.shadowColor = "rgba(239, 68, 68, 0.85)";
+                ctx.shadowBlur = 10;
+                ctx.fillStyle = "#ff3b30";
+                ctx.beginPath();
+                ctx.arc(cx, top + boxH * 0.14, thick * 0.62, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+              }
+            }
+          }
+        }
+
+        // Update & draw Jellycat Gaston the Duck & Alarm Clock bedtime finale
+        if (clockScene) {
+          const cs = clockScene;
+          const now = performance.now();
+          cs.age += cs.fastReset ? 4 : 1;
+          if (cs.age >= 315 || now >= cs.holdUntil) {
+            cs.fading = true;
+          }
+          if (!cs.fading) {
+            cs.opacity = Math.min(0.98, cs.opacity + 0.06);
+          } else {
+            cs.opacity -= cs.fastReset ? 0.09 : 0.03;
+            if (cs.opacity <= 0.01) {
+              clockScene = null;
+            }
+          }
+        }
+
+        if (clockScene) {
+          const cs = clockScene;
+          const a = cs.age;
+          const dockClear = height < 480 ? 58 : (width < 560 ? 114 : 84);
+          const floorY = height - dockClear;
+          const sc = width < 520 ? Math.min(1.0, width / 350) : Math.min(1.2, width / 600);
+
+          // Timeline phases:
+          // 0..80: sleeping peacefully on pillow (6:59 -> 7:00)
+          // 80..140: alarm rings! Gaston groggily lifts head slightly (still lying down), sleepy half-open eyes
+          // 140..205: Gaston reaches white plush wing while lying down to boop snooze (hit at a ~ 172)
+          // 205..350: Gaston smiles happily, lowers head back onto pillow & goes back to sleep
+          const isRinging = a >= 80 && !cs.snoozed;
+          let lift = 0;
+          if (a >= 88 && a < 138) {
+            const t = (a - 88) / 50;
+            lift = t * t * (3 - 2 * t);
+          } else if (a >= 138 && a < 215) {
+            lift = 1;
+          } else if (a >= 215 && a < 275) {
+            const t = (a - 215) / 60;
+            lift = 1 - t * t * (3 - 2 * t);
+          }
+
+          let reach = 0;
+          if (a >= 140 && a < 172) {
+            const t = (a - 140) / 32;
+            reach = t * t * (3 - 2 * t);
+          } else if (a >= 172 && a < 210) {
+            const t = (a - 172) / 38;
+            reach = 1 - t * t * (3 - 2 * t);
+          }
+
+          if (a >= 172 && !cs.snoozed) {
+            cs.snoozed = true;
+            cs.snoozePress = 1;
+            cs.hitPop = 1;
+          }
+          cs.snoozePress *= 0.85;
+          cs.hitPop = (cs.hitPop || 0) * 0.88;
+
+          const isAwake = a >= 92 && a < 235;
+          const isHappySnooze = cs.snoozed && a < 245;
+          const breath = isAwake ? 0 : Math.sin(a * 0.08) * 1.4;
+
+          // Spawn floating Zzz bubbles cleanly above his beret
+          if (!isAwake && a % 26 === 8 && !cs.fading) {
+            cs.zs.push({
+              x: -48 + (Math.random() - 0.5) * 10,
+              y: -72,
+              vy: -0.45 - Math.random() * 0.25,
+              vx: (Math.random() - 0.3) * 0.25,
+              size: 9 + Math.random() * 5,
+              alpha: 0.9,
+            });
+          }
+
+          ctx.save();
+          ctx.globalAlpha = cs.opacity;
+          ctx.translate(width * 0.5 + 12 * sc, floorY);
+          ctx.scale(sc, sc);
+
+          // Soft floor shadow under nightstand & bed
+          ctx.fillStyle = "rgba(2, 6, 23, 0.38)";
+          ctx.beginPath();
+          ctx.ellipse(-102, 2, 26, 4.5, 0, 0, Math.PI * 2);
+          ctx.ellipse(-4, 2, 88, 6, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // --- Detailed Wooden Nightstand (on left, tucked right beside the bed) ---
+          ctx.fillStyle = "#5c280a";
+          ctx.fillRect(-120, -10, 5, 10);
+          ctx.fillRect(-87, -10, 5, 10);
+          ctx.fillStyle = "#7c3710";
+          ctx.beginPath();
+          ctx.roundRect(-124, -44, 44, 35, 3);
+          ctx.fill();
+          ctx.fillStyle = "#9a4a18";
+          ctx.beginPath();
+          ctx.roundRect(-127, -47, 50, 5, 2);
+          ctx.fill();
+          // Drawer panel & brass knob
+          ctx.strokeStyle = "rgba(45, 18, 4, 0.7)";
+          ctx.lineWidth = 1.2;
+          ctx.strokeRect(-118, -37, 32, 14);
+          ctx.fillStyle = "#fbbf24";
+          ctx.beginPath();
+          ctx.arc(-102, -30, 2.0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // --- Detailed Digital Alarm Clock (close to Gaston at x = -100, y = -47) ---
+          const shakeX = isRinging ? Math.sin(a * 1.9) * 2.1 : 0;
+          const shakeY = isRinging ? Math.cos(a * 2.3) * 1.2 : 0;
+          ctx.save();
+          ctx.translate(-100 + shakeX, -47 + shakeY);
+
+          // Wide snooze bar on top
+          const btnY = -27 + cs.snoozePress * 3.5;
+          ctx.fillStyle = "#ef4444";
+          ctx.beginPath();
+          ctx.roundRect(-10, btnY, 20, 5, 2);
+          ctx.fill();
+          ctx.fillStyle = "#fca5a5";
+          ctx.fillRect(-7, btnY + 1, 14, 1.2);
+
+          // Clock housing
+          ctx.fillStyle = "#0f172a";
+          ctx.strokeStyle = "#334155";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.roundRect(-21, -24, 42, 24, 5);
+          ctx.fill();
+          ctx.stroke();
+
+          // Dark LED face
+          ctx.fillStyle = "#020617";
+          ctx.beginPath();
+          ctx.roundRect(-17, -20, 34, 16, 2.5);
+          ctx.fill();
+
+          const timeText = cs.snoozed ? "7:09" : a >= 80 ? "7:00" : "6:59";
+          const blinkOff = isRinging && Math.floor(a / 6) % 2 === 1;
+          ctx.font = "bold 10.5px ui-monospace, SFMono-Regular, monospace";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          if (!blinkOff) {
+            ctx.shadowColor = cs.snoozed ? "rgba(239, 68, 68, 0.35)" : "rgba(239, 68, 68, 0.9)";
+            ctx.shadowBlur = cs.snoozed ? 4 : 8;
+            ctx.fillStyle = cs.snoozed ? "rgba(248, 113, 113, 0.6)" : "#ff3b30";
+            ctx.fillText(timeText, 0, -11.5);
+            ctx.shadowBlur = 0;
+          }
+
+          // Ringing sound waves
+          if (isRinging) {
+            const waveT = (a % 18) / 18;
+            ctx.strokeStyle = `rgba(248, 113, 113, ${(1 - waveT) * 0.85})`;
+            ctx.lineWidth = 1.6;
+            for (const dir of [-1, 1]) {
+              ctx.beginPath();
+              ctx.arc(dir * 22, -18, 7 + waveT * 11, dir === 1 ? -0.7 : Math.PI - 0.7, dir === 1 ? 0.7 : Math.PI + 0.7);
+              ctx.stroke();
+            }
+          }
+
+          // Snooze hit impact burst
+          if (cs.hitPop > 0.08) {
+            ctx.strokeStyle = `rgba(254, 240, 138, ${cs.hitPop.toFixed(2)})`;
+            ctx.lineWidth = 1.6;
+            for (let k = 0; k < 5; k++) {
+              const ang = -Math.PI * 0.85 + (k / 4) * Math.PI * 0.7;
+              const r1 = 8 + (1 - cs.hitPop) * 10;
+              const r2 = r1 + 6;
+              ctx.beginPath();
+              ctx.moveTo(Math.cos(ang) * r1, -28 + Math.sin(ang) * r1);
+              ctx.lineTo(Math.cos(ang) * r2, -28 + Math.sin(ang) * r2);
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+
+          // --- Detailed Wooden Bed Frame (low headboard so wing reaches cleanly over without stretching) ---
+          ctx.fillStyle = "#6b2d0c";
+          ctx.beginPath();
+          ctx.roundRect(-78, -54, 9, 54, [4, 4, 0, 0]);
+          ctx.roundRect(68, -44, 10, 44, [3, 3, 0, 0]);
+          ctx.fill();
+          ctx.fillStyle = "#853a12";
+          ctx.beginPath();
+          ctx.roundRect(-71, -48, 5, 24, 2);
+          ctx.fill();
+          ctx.fillStyle = "#7c3710";
+          ctx.fillRect(-71, -18, 141, 10);
+
+          // Plush mattress with seam
+          ctx.fillStyle = "#f8fafc";
+          ctx.beginPath();
+          ctx.roundRect(-70, -32, 138, 16, 4);
+          ctx.fill();
+          ctx.strokeStyle = "#e2e8f0";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(-67, -24);
+          ctx.lineTo(65, -24);
+          ctx.stroke();
+
+          // Fluffy cream pillow centered at (-50, -34), clear of headboard
+          ctx.fillStyle = "#fef9c3";
+          ctx.beginPath();
+          ctx.ellipse(-50, -34, 19, 8.5, -0.02, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#fde68a";
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+
+          // --- Unmistakable Jellycat Gaston the Duck ---
+          // Pivot at (-24, -29), scoots slightly left (-12px) during snooze reach so wing stays short & natural
+          const pivotX = -24 - reach * 12;
+          const pivotY = -29 + breath * 0.4;
+          const gTilt = -1.02 + lift * 0.36 - reach * 0.14;
+
+          ctx.save();
+          ctx.translate(pivotX, pivotY);
+          ctx.rotate(gTilt);
+
+          // White plush lower body + Navy Breton striped shirt
+          ctx.fillStyle = "#fafaf9";
+          ctx.beginPath();
+          ctx.ellipse(1, 0, 15, 13, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.roundRect(-12, -18, 26, 20, [8, 8, 4, 4]);
+          ctx.clip();
+          ctx.fillStyle = "#172554";
+          ctx.fillRect(-14, -18, 30, 22);
+          ctx.fillStyle = "#f8fafc";
+          ctx.fillRect(-14, -13, 30, 2.4);
+          ctx.fillRect(-14, -7, 30, 2.4);
+          ctx.fillRect(-14, -1, 30, 2.4);
+          ctx.restore();
+
+          // Long white plush duck neck
+          ctx.fillStyle = "#fafaf9";
+          ctx.beginPath();
+          ctx.roundRect(-8.5, -29, 17, 15, 8);
+          ctx.fill();
+
+          // Bright red neckerchief tied around neck with knot & two tails
+          ctx.fillStyle = "#dc2626";
+          ctx.beginPath();
+          ctx.ellipse(0, -19, 11, 4, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#ef4444";
+          ctx.beginPath();
+          ctx.arc(-5, -17, 3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(-6, -16);
+          ctx.lineTo(-13, -9);
+          ctx.lineTo(-8, -8);
+          ctx.closePath();
+          ctx.moveTo(-3, -16);
+          ctx.lineTo(-4, -7);
+          ctx.lineTo(1, -9);
+          ctx.closePath();
+          ctx.fill();
+
+          // Fluffy white plush head
+          ctx.fillStyle = "#fafaf9";
+          ctx.beginPath();
+          ctx.ellipse(0, -34, 13, 12.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#e7e5e4";
+          ctx.lineWidth = 0.9;
+          ctx.stroke();
+
+          // Soft rosy blush when happily going back to sleep
+          if (isHappySnooze) {
+            ctx.fillStyle = "rgba(251, 146, 60, 0.34)";
+            ctx.beginPath();
+            ctx.ellipse(-3, -29.5, 3.6, 2.2, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Mustard-ochre duck beak facing LEFT toward the alarm clock
+          ctx.fillStyle = "#d97706";
+          ctx.beginPath();
+          ctx.ellipse(-13.5, -32, 8.2, 4.4, -0.08, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#78350f";
+          ctx.lineWidth = 1;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(-20.5, -31.5);
+          ctx.quadraticCurveTo(-13, -30.5, -7, -33.5);
+          ctx.stroke();
+
+          // Iconic black French beret tilted jauntily on top of head + stem
+          ctx.save();
+          ctx.translate(2, -45.5);
+          ctx.rotate(0.24);
+          ctx.fillStyle = "#1c1917";
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 14, 5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#292524";
+          ctx.beginPath();
+          ctx.ellipse(0, -1.5, 11, 3.2, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#1c1917";
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(0, -4.5);
+          ctx.lineTo(0.5, -7.8);
+          ctx.stroke();
+          ctx.restore();
+
+          // Eyes:
+          // - Sleeping: peaceful downward curved eye
+          // - Woken up (before snooze): sleepy half-closed droopy eyelid!
+          // - Happily snoozed: happy upward curved squint (◠)
+          if (isHappySnooze) {
+            ctx.strokeStyle = "#44403c";
+            ctx.lineWidth = 1.6;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.arc(-5, -35.5, 2.8, Math.PI + 0.25, -0.25);
+            ctx.stroke();
+          } else if (isAwake) {
+            ctx.fillStyle = "#1c1917";
+            ctx.beginPath();
+            ctx.arc(-5.5, -36.5, 2.3, 0, Math.PI * 2);
+            ctx.fill();
+            // Droopy upper eyelid covering top half of eye
+            ctx.fillStyle = "#fafaf9";
+            ctx.fillRect(-8.3, -39.5, 5.6, 2.7);
+            ctx.strokeStyle = "#57534e";
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(-8, -36.8);
+            ctx.lineTo(-3, -36.8);
+            ctx.stroke();
+          } else {
+            ctx.strokeStyle = "#44403c";
+            ctx.lineWidth = 1.6;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.arc(-5.5, -36, 3, 0.2, Math.PI - 0.2);
+            ctx.stroke();
+          }
+
+          ctx.restore();
+
+          // --- Cozy Quilted Blanket tucked over Gaston ---
+          const blankY = -35 + breath + lift * 2.5;
+          ctx.fillStyle = "#3b82f6";
+          ctx.beginPath();
+          ctx.moveTo(-26, blankY);
+          ctx.quadraticCurveTo(22, blankY - 7, 68, blankY + 2);
+          ctx.lineTo(68, -16);
+          ctx.lineTo(-26, -16);
+          ctx.closePath();
+          ctx.fill();
+
+          // Crisp folded white top-sheet cuff along the top edge of the blanket
+          ctx.fillStyle = "#f8fafc";
+          ctx.beginPath();
+          ctx.moveTo(-26, blankY);
+          ctx.quadraticCurveTo(22, blankY - 7, 68, blankY + 2);
+          ctx.lineTo(68, blankY + 7.5);
+          ctx.quadraticCurveTo(22, blankY - 1.5, -26, blankY + 5.5);
+          ctx.closePath();
+          ctx.fill();
+
+          // Subtle quilt stitching
+          ctx.strokeStyle = "rgba(191, 219, 254, 0.35)";
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(-2, blankY + 6);
+          ctx.lineTo(-2, -17);
+          ctx.moveTo(22, blankY + 5);
+          ctx.lineTo(22, -17);
+          ctx.moveTo(46, blankY + 6);
+          ctx.lineTo(46, -17);
+          ctx.stroke();
+
+          // --- Gaston's Plump White Plush Wing (tucked at side when resting, short natural reach to snooze) ---
+          {
+            const cosG = Math.cos(gTilt);
+            const sinG = Math.sin(gTilt);
+            const shX = pivotX + (-4 * cosG - -11 * sinG);
+            const shY = pivotY + (-4 * sinG + -11 * cosG);
+            const restX = shX + 5;
+            const restY = shY + 11;
+            const targetX = -98;
+            const targetY = -74 + cs.snoozePress * 4;
+            const wingX = restX + (targetX - restX) * reach;
+            const wingY = restY + (targetY - restY) * reach - Math.sin(reach * Math.PI) * 8;
+
+            // Navy shirt sleeve cuff
+            ctx.strokeStyle = "#172554";
+            ctx.lineWidth = 9.5;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(shX, shY);
+            ctx.lineTo(shX + (wingX - shX) * 0.28, shY + (wingY - shY) * 0.28);
+            ctx.stroke();
+
+            // Plump tapered white plush wing
+            const wAngle = Math.atan2(wingY - shY, wingX - shX);
+            const wLen = Math.hypot(wingX - shX, wingY - shY);
+            ctx.save();
+            ctx.translate((shX + wingX) * 0.5, (shY + wingY) * 0.5);
+            ctx.rotate(wAngle);
+            ctx.fillStyle = "#fafaf9";
+            ctx.strokeStyle = "#e7e5e4";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, Math.max(10, wLen * 0.52), 5.8, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // --- Floating Zzz Sleep Bubbles ---
+          for (let i = cs.zs.length - 1; i >= 0; i--) {
+            const z = cs.zs[i];
+            z.x += z.vx;
+            z.y += z.vy;
+            z.alpha -= 0.011;
+            if (z.alpha <= 0.02) {
+              cs.zs.splice(i, 1);
+              continue;
+            }
+            ctx.save();
+            ctx.globalAlpha = cs.opacity * z.alpha;
+            ctx.fillStyle = "#e0f2fe";
+            ctx.font = `600 ${Math.round(z.size)}px sans-serif`;
+            ctx.textAlign = "center";
+            ctx.fillText("z", z.x, z.y);
+            ctx.restore();
+          }
+
+          ctx.restore();
+        }
+
+        // Update & draw frozen ice icicles, crystal glints, and drifting frost flakes
+        if (iceChars.length > 0) {
+          const now = performance.now();
+          for (let i = iceChars.length - 1; i >= 0; i--) {
+            const ic = iceChars[i];
+            if (now >= ic.holdUntil) ic.fading = true;
+            if (!ic.fading) {
+              ic.opacity = Math.min(1, ic.opacity + 0.12);
+            } else {
+              ic.opacity -= ic.fastReset ? 0.14 : 0.045;
+              if (ic.opacity <= 0.02) {
+                iceChars.splice(i, 1);
+                continue;
+              }
+            }
+
+            const rect = ic.entry.el.getBoundingClientRect();
+            const cx = rect.left + rect.width * 0.5;
+            const cy = rect.top + rect.height * 0.5;
+            ctx.save();
+            ctx.globalAlpha = ic.opacity;
+            for (const icicle of ic.icicles) {
+              const ix = cx + icicle.dx;
+              const baseY = cy + icicle.dy;
+              const grow = ic.fading ? 1 : Math.min(1, ic.opacity * 1.15);
+              const len = icicle.len * grow;
+              const hw = icicle.w * 0.5;
+
+              const grad = ctx.createLinearGradient(ix, baseY, ix, baseY + len);
+              grad.addColorStop(0, "rgba(224, 242, 254, 0.92)");
+              grad.addColorStop(0.55, "rgba(125, 211, 252, 0.78)");
+              grad.addColorStop(1, "rgba(56, 189, 248, 0.45)");
+              ctx.fillStyle = grad;
+              ctx.beginPath();
+              ctx.moveTo(ix - hw, baseY);
+              ctx.lineTo(ix + hw, baseY);
+              ctx.lineTo(ix, baseY + len);
+              ctx.closePath();
+              ctx.fill();
+
+              // Crisp white specular highlight down the left facet
+              ctx.strokeStyle = "rgba(255, 255, 255, 0.72)";
+              ctx.lineWidth = 0.85;
+              ctx.beginPath();
+              ctx.moveTo(ix - hw * 0.55, baseY + 1);
+              ctx.lineTo(ix - 0.3, baseY + len * 0.82);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+        }
+
+        for (let i = iceFlakes.length - 1; i >= 0; i--) {
+          const fl = iceFlakes[i];
+          fl.age += fl.fastReset ? 5 : 1;
+          if (fl.age >= fl.maxAge) {
+            iceFlakes.splice(i, 1);
+            continue;
+          }
+          fl.x += fl.vx + Math.sin(fl.age * 0.08) * 0.25;
+          fl.y += fl.vy;
+          fl.rot += fl.spin;
+          const alpha = fl.age / fl.maxAge > 0.65 ? Math.max(0, 1 - (fl.age / fl.maxAge - 0.65) / 0.35) : 0.85;
+
+          ctx.save();
+          ctx.translate(fl.x, fl.y);
+          ctx.rotate(fl.rot);
+          ctx.globalAlpha = alpha;
+          ctx.strokeStyle = "#e0f2fe";
+          ctx.lineWidth = 1.1;
+          ctx.lineCap = "round";
+          for (let a = 0; a < 3; a++) {
+            const ang = (a * Math.PI) / 3;
+            ctx.beginPath();
+            ctx.moveTo(-Math.cos(ang) * fl.size, -Math.sin(ang) * fl.size);
+            ctx.lineTo(Math.cos(ang) * fl.size, Math.sin(ang) * fl.size);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Update & draw glacial ice sheet and happy spinning polar bear finale
+        if (iceScene) {
+          const is = iceScene;
+          const now = performance.now();
+          if (is.exited || now >= is.holdUntil) {
+            is.fading = true;
+          }
+          if (!is.fading) {
+            is.opacity = Math.min(0.98, is.opacity + 0.06);
+          } else {
+            is.opacity -= is.fastReset ? 0.09 : 0.03;
+            if (is.opacity <= 0.01) {
+              iceScene = null;
+            }
+          }
+        }
+
+        if (iceScene) {
+          const is = iceScene;
+          const dockClear = height < 480 ? 58 : (width < 560 ? 114 : 84);
+          const iceTopY = height - dockClear - 28;
+          const iceH = 44;
+
+          ctx.save();
+          ctx.globalAlpha = is.opacity;
+
+          // --- Glacial Ice Surface along the bottom ---
+          const iceGrad = ctx.createLinearGradient(0, iceTopY, 0, iceTopY + iceH);
+          iceGrad.addColorStop(0, "rgba(224, 242, 254, 0.92)");
+          iceGrad.addColorStop(0.28, "rgba(186, 230, 253, 0.88)");
+          iceGrad.addColorStop(0.7, "rgba(125, 211, 252, 0.78)");
+          iceGrad.addColorStop(1, "rgba(56, 189, 248, 0)");
+
+          ctx.fillStyle = iceGrad;
+          ctx.beginPath();
+          ctx.moveTo(0, iceTopY + 3);
+          for (let sx = 0; sx <= width + 40; sx += 40) {
+            const wave = Math.sin(sx * 0.015) * 2.5 + Math.cos(sx * 0.035) * 1.4;
+            ctx.lineTo(sx, iceTopY + wave);
+          }
+          ctx.lineTo(width, iceTopY + iceH);
+          ctx.lineTo(0, iceTopY + iceH);
+          ctx.closePath();
+          ctx.fill();
+
+          // Crisp frosty top-rim highlight & diagonal ice sheen streaks
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          for (let sx = 0; sx <= width + 40; sx += 40) {
+            const wave = Math.sin(sx * 0.015) * 2.5 + Math.cos(sx * 0.035) * 1.4;
+            if (sx === 0) ctx.moveTo(sx, iceTopY + wave);
+            else ctx.lineTo(sx, iceTopY + wave);
+          }
+          ctx.stroke();
+
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.32)";
+          ctx.lineWidth = 2;
+          for (let sx = 35; sx < width; sx += 110) {
+            ctx.beginPath();
+            ctx.moveTo(sx, iceTopY + 6);
+            ctx.lineTo(sx + 26, iceTopY + 15);
+            ctx.stroke();
+          }
+
+          // --- Step & Draw Happy Spinning Polar Bear Sitting on Its Butt ---
+          if (!is.exited) {
+            is.x += is.vx;
+            is.yaw += is.omega;
+            if (is.x > width + 55) {
+              is.exited = true;
+            }
+
+            // Kick up crystalline ice spray behind/under the spinning bear
+            if (Math.random() < 0.72 && !is.fading) {
+              is.sprays.push({
+                x: is.x + (Math.random() - 0.5) * 14,
+                y: iceTopY + 5,
+                vx: -is.vx * 0.35 + (Math.random() - 0.5) * 2.2,
+                vy: -0.9 - Math.random() * 1.8,
+                size: 1.5 + Math.random() * 2.2,
+                alpha: 0.9,
+              });
+            }
+
+            const bearY = iceTopY + 7;
+            const bounce = Math.abs(Math.sin(is.yaw * 2)) * 1.8;
+            const cosY = Math.cos(is.yaw);
+            const sinY = Math.sin(is.yaw);
+            const sc = width < 520 ? 1.25 : 1.48;
+
+            // Soft reflection & contact shadow on the ice
+            ctx.fillStyle = "rgba(14, 116, 144, 0.24)";
+            ctx.beginPath();
+            ctx.ellipse(is.x, bearY + 1, 19 * sc, 4.8 * sc, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.save();
+            ctx.translate(is.x, bearY - bounce);
+            ctx.scale(sc, sc);
+
+            // Realistic sturdy front leg hanging straight down, paws resting clearly above hind legs
+            const drawArm = (side) => {
+              const shX = side * 7.8 * cosY + sinY * 1.5;
+              const shY = -22;
+              const px = side * 5.6 * cosY + sinY * 7.2;
+              const py = -9.5 - Math.abs(Math.sin(is.yaw + side)) * 0.5;
+              ctx.strokeStyle = "#f8fafc";
+              ctx.lineWidth = 6.4;
+              ctx.lineCap = "round";
+              ctx.beginPath();
+              ctx.moveTo(shX, shY);
+              ctx.quadraticCurveTo(side * 8.2 * cosY + sinY * 4.5, -15, px, py);
+              ctx.stroke();
+
+              ctx.fillStyle = "#ffffff";
+              ctx.strokeStyle = "#94a3b8";
+              ctx.lineWidth = 0.9;
+              ctx.beginPath();
+              ctx.ellipse(px, py, 4.1, 3.0, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+
+              // Crisp dark claw tips on front paw
+              if (cosY > 0.1) {
+                ctx.fillStyle = "rgba(30, 41, 59, 0.72)";
+                for (let c = -1; c <= 1; c++) {
+                  ctx.beginPath();
+                  ctx.arc(px + c * 1.4, py + 1.8, 0.7, 0, Math.PI * 2);
+                  ctx.fill();
+                }
+              }
+            };
+
+            // Broad hind leg splayed outward & forward, padded sole resting on the ice
+            const drawLeg = (side) => {
+              const hipX = side * 9.5 * cosY;
+              const kneeX = side * 14.5 * cosY + sinY * 5;
+              const lx = side * 9.2 * cosY + sinY * 12.5;
+              const ly = -2.0;
+              ctx.strokeStyle = "#f1f5f9";
+              ctx.lineWidth = 8.8;
+              ctx.lineCap = "round";
+              ctx.beginPath();
+              ctx.moveTo(hipX, -6);
+              ctx.quadraticCurveTo(kneeX, -6.5, lx, ly);
+              ctx.stroke();
+
+              // Big padded hind paw facing forward
+              ctx.fillStyle = "#ffffff";
+              ctx.strokeStyle = "#cbd5e1";
+              ctx.lineWidth = 0.9;
+              ctx.beginPath();
+              ctx.ellipse(lx, ly, 4.8, 4.4, side * 0.15 * cosY, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+
+              // Dark paw pad & toe pads visible on front/3-4 views
+              if (cosY > -0.15) {
+                ctx.fillStyle = "rgba(51, 65, 85, 0.45)";
+                ctx.beginPath();
+                ctx.ellipse(lx + sinY * 0.6, ly + 0.8, 2.1, 1.5, 0, 0, Math.PI * 2);
+                ctx.fill();
+                for (let t = -1; t <= 1; t++) {
+                  ctx.beginPath();
+                  ctx.arc(lx + sinY * 0.6 + t * 1.5, ly - 1.4, 0.75, 0, Math.PI * 2);
+                  ctx.fill();
+                }
+              }
+            };
+
+            // Back limbs & short adult tail (when facing front)
+            if (cosY >= 0) {
+              ctx.fillStyle = "#f8fafc";
+              ctx.strokeStyle = "#cbd5e1";
+              ctx.lineWidth = 0.85;
+              ctx.beginPath();
+              ctx.ellipse(-sinY * 16, -5.5, 3.2, 2.8, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+            } else {
+              drawLeg(-1);
+              drawLeg(1);
+              drawArm(-1);
+              drawArm(1);
+            }
+
+            // Continuous heavy adult torso flowing seamlessly into thick column neck
+            ctx.fillStyle = "#ffffff";
+            ctx.strokeStyle = "#cbd5e1";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(-7.5 - Math.abs(sinY) * 1.8, -34);
+            ctx.bezierCurveTo(-9.5, -24, -17.5, -14, -15.5, 0);
+            ctx.lineTo(15.5, 0);
+            ctx.bezierCurveTo(17.5, -14, 9.5, -24, 7.5 + Math.abs(sinY) * 1.8, -34);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Subtle fur shading down chest & belly
+            if (cosY > 0.15) {
+              ctx.fillStyle = "rgba(226, 232, 240, 0.42)";
+              ctx.beginPath();
+              ctx.ellipse(sinY * 2, -11, 7.5 * cosY, 9.5, 0, 0, Math.PI * 2);
+              ctx.fill();
+            }
+
+            // Front limbs or tail (depth-sorted by cosY)
+            if (cosY >= 0) {
+              drawLeg(-1);
+              drawLeg(1);
+              drawArm(-1);
+              drawArm(1);
+            } else {
+              ctx.fillStyle = "#f8fafc";
+              ctx.strokeStyle = "#cbd5e1";
+              ctx.lineWidth = 0.9;
+              ctx.beginPath();
+              ctx.ellipse(-sinY * 15.5, -5.5, 3.4, 3.0, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+            }
+
+            // --- Realistic Adult Polar Bear Head & Long Tapered Muzzle (360° yaw) ---
+            const headY = -36.5;
+            const headRx = 8.4 + Math.abs(sinY) * 3.2;
+            const headRy = 8.0;
+
+            // Small, low-set rounded adult ears
+            const drawEar = (side) => {
+              const ex = side * 7.2 * cosY - sinY * 3.5;
+              const ey = headY - 6.5;
+              ctx.fillStyle = "#f8fafc";
+              ctx.strokeStyle = "#cbd5e1";
+              ctx.lineWidth = 0.85;
+              ctx.beginPath();
+              ctx.arc(ex, ey, 2.5, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+              if (cosY > -0.15) {
+                ctx.fillStyle = "rgba(100, 116, 139, 0.45)";
+                ctx.beginPath();
+                ctx.arc(ex + sinY * 0.4, ey + 0.3, 1.2, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            };
+
+            drawEar(-1);
+            drawEar(1);
+
+            // Adult skull
+            ctx.fillStyle = "#ffffff";
+            ctx.strokeStyle = "#cbd5e1";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.ellipse(sinY * 1.2, headY, headRx, headRy, sinY * 0.06, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Long downward-tapered muzzle, prominent black nose & small dark eyes
+            if (cosY > -0.35) {
+              const faceVis = Math.min(1, (cosY + 0.35) / 0.55);
+              ctx.save();
+              ctx.globalAlpha = is.opacity * faceVis;
+
+              const snoutX = sinY * 8.5;
+              const snoutY = headY + 2.8;
+              ctx.fillStyle = "#f8fafc";
+              ctx.strokeStyle = "#cbd5e1";
+              ctx.lineWidth = 0.85;
+              ctx.beginPath();
+              ctx.ellipse(snoutX, snoutY, 3.6 + Math.abs(sinY) * 3.0, 4.2, sinY * 0.08, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+
+              // Prominent black polar bear nose
+              ctx.fillStyle = "#0f172a";
+              ctx.beginPath();
+              ctx.ellipse(sinY * 11.8, snoutY - 0.4, 2.1, 1.6, 0, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Subtle dark mouth/lip line
+              ctx.strokeStyle = "#334155";
+              ctx.lineWidth = 0.95;
+              ctx.lineCap = "round";
+              ctx.beginPath();
+              ctx.arc(sinY * 9.5, snoutY + 1.6, 1.9, 0.2, Math.PI - 0.2);
+              ctx.stroke();
+
+              // Small dark eyes set high near bridge of nose
+              for (const side of [-1, 1]) {
+                const ex = sinY * 6.0 + side * 3.6 * cosY;
+                if (ex * sinY > -5) {
+                  ctx.fillStyle = "#0f172a";
+                  ctx.beginPath();
+                  ctx.arc(ex, headY - 2.2, 1.3, 0, Math.PI * 2);
+                  ctx.fill();
+                }
+              }
+              ctx.restore();
+            }
+
+            ctx.restore();
+          }
+
+          // Ice shavings spray particles
+          for (let i = is.sprays.length - 1; i >= 0; i--) {
+            const sp = is.sprays[i];
+            sp.vy += 0.12;
+            sp.x += sp.vx;
+            sp.y += sp.vy;
+            sp.alpha -= 0.032;
+            if (sp.alpha <= 0.02) {
+              is.sprays.splice(i, 1);
+              continue;
+            }
+            ctx.fillStyle = `rgba(224, 242, 254, ${(sp.alpha * is.opacity).toFixed(2)})`;
+            ctx.beginPath();
+            ctx.arc(sp.x, sp.y, sp.size, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
           ctx.restore();
         }
 
