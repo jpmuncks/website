@@ -95,40 +95,6 @@
       }
     }
 
-    @media (max-width: 560px) {
-      .effect-dock {
-        bottom: 0.9rem;
-        max-width: calc(100vw - 1.25rem);
-        flex-wrap: wrap;
-        justify-content: center;
-        border-radius: 1.25rem;
-        padding: 0.35rem 0.45rem;
-        gap: 0.2rem;
-      }
-      .dock-btn {
-        width: 1.95rem;
-        height: 1.95rem;
-      }
-    }
-
-    @media (max-height: 500px) {
-      main {
-        padding-bottom: 3.5rem;
-      }
-      .shimmer-text {
-        font-size: clamp(1.55rem, 5vw, 3.1rem);
-      }
-      .effect-dock {
-        bottom: 0.65rem;
-        padding: 0.22rem 0.32rem;
-        gap: 0.18rem;
-      }
-      .dock-btn {
-        width: 1.85rem;
-        height: 1.85rem;
-      }
-    }
-
     .char {
       position: relative;
       display: inline-block;
@@ -577,18 +543,47 @@
       transform: rotate(180deg);
     }
 
-    @media (max-width: 520px) {
+    @media (max-width: 560px) {
+      main {
+        padding-bottom: 8.5rem;
+      }
       .effect-dock {
-        gap: 0.08rem;
-        padding: 0.22rem;
+        bottom: 0.75rem;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        width: max-content;
+        max-width: calc(100vw - 1.25rem);
+        border-radius: 1.25rem;
+        padding: 0.35rem 0.45rem;
+        gap: 0.18rem;
       }
       .dock-btn {
-        width: 1.56rem;
-        height: 1.56rem;
+        width: 1.75rem;
+        height: 1.75rem;
+        flex: 0 0 auto;
       }
       .dock-btn svg {
-        width: 12px;
-        height: 12px;
+        width: 13px;
+        height: 13px;
+      }
+    }
+
+    @media (max-height: 500px) {
+      main {
+        padding-bottom: 3.5rem;
+      }
+      .shimmer-text {
+        font-size: clamp(1.55rem, 5vw, 3.1rem);
+      }
+      .effect-dock {
+        bottom: 0.65rem;
+        padding: 0.22rem 0.32rem;
+        gap: 0.18rem;
+      }
+      .dock-btn {
+        width: 1.85rem;
+        height: 1.85rem;
       }
     }
   </style>
@@ -1236,8 +1231,17 @@
       let oceanSand = null;
       let oceanLifeCooldownUntil = 0;
 
+      const dockEl = document.querySelector(".effect-dock");
+      function getDockClearance(desktopPad = 14, mobilePad = 18) {
+        const fallback = height < 480 ? 64 : (width < 560 ? 140 : 88);
+        if (!dockEl) return fallback;
+        const rect = dockEl.getBoundingClientRect();
+        if (!rect || rect.height === 0) return fallback;
+        return Math.max(fallback, Math.ceil(height - rect.top) + (width < 560 ? mobilePad : desktopPad));
+      }
+
       function sandYAt(x) {
-        const dockClear = height < 480 ? 58 : (width < 560 ? 116 : 92);
+        const dockClear = getDockClearance(12, 18);
         const base = height - dockClear;
         return base + Math.sin(x * 0.008) * 6 + Math.cos(x * 0.0035) * 5;
       }
@@ -1270,7 +1274,7 @@
       let easterBunnyCooldownUntil = 0;
 
       function grassYAt(x) {
-        const dockClear = height < 480 ? 84 : (width < 560 ? 124 : 96);
+        const dockClear = getDockClearance(14, 20);
         const base = height - dockClear;
         return base + Math.sin(x * 0.0055) * 10 + Math.cos(x * 0.013) * 5;
       }
@@ -1852,7 +1856,7 @@
       }
 
       function getChairCircle() {
-        const dockClear = height < 480 ? 52 : (width < 560 ? 110 : 80);
+        const dockClear = getDockClearance(10, 14);
         const availH = Math.max(180, height - dockClear);
         const cx = width * 0.5;
         const cy = availH * 0.48;
@@ -3097,7 +3101,7 @@
         const firstTipY = Math.cos(firstTheta) * firstLen;
 
         const skyline = buildNycSkylineSprite();
-        const dockClear = height < 480 ? 78 : (width < 560 ? 112 : 84);
+        const dockClear = getDockClearance(12, 18);
 
         spidermanScene = {
           skylineSprite: skyline.canvas,
@@ -3234,7 +3238,7 @@
 
         // Fade bottom smoothly above/behind the selector dock
         gctx.globalCompositeOperation = "destination-out";
-        const dockClear = height < 480 ? 40 : (width < 560 ? 78 : 50);
+        const dockClear = Math.max(40, getDockClearance(0, 0) - 24);
         const fade = gctx.createLinearGradient(0, height - dockClear - 18, 0, height - dockClear + 10);
         fade.addColorStop(0, "rgba(0, 0, 0, 0)");
         fade.addColorStop(1, "rgba(0, 0, 0, 1)");
@@ -5062,7 +5066,7 @@
         if (clockScene) {
           const cs = clockScene;
           const a = cs.age;
-          const dockClear = height < 480 ? 58 : (width < 560 ? 114 : 84);
+          const dockClear = getDockClearance(14, 22);
           const floorY = height - dockClear;
           const sc = width < 520 ? Math.min(1.0, width / 350) : Math.min(1.2, width / 600);
 
@@ -5587,7 +5591,7 @@
 
         if (iceScene) {
           const is = iceScene;
-          const dockClear = height < 480 ? 58 : (width < 560 ? 114 : 84);
+          const dockClear = getDockClearance(14, 24);
           const iceTopY = height - dockClear - 28;
           const iceH = 44;
 
