@@ -1907,11 +1907,18 @@
         if (now < jungleCooldownUntil) return;
         jungleCooldownUntil = now + 4500;
 
-        // Hanging vines with real pendulum physics (theta, omega)
-        const vineXs = [0.14, 0.32, 0.50, 0.68, 0.86];
+        // Hanging vines with real pendulum physics (theta, omega), scaled to viewport aspect
+        const vineXs =
+          width < 520
+            ? [0.18, 0.50, 0.82]
+            : width < 780
+              ? [0.14, 0.38, 0.62, 0.86]
+              : [0.14, 0.32, 0.50, 0.68, 0.86];
+        const vineSpacing = width * (vineXs[1] - vineXs[0]);
+        const baseVineLen = Math.max(76, Math.min(height * 0.21, vineSpacing * 0.72, 195));
         const vines = vineXs.map((nx, idx) => ({
           x: nx * width,
-          len: height * (0.21 + (idx % 2) * 0.025),
+          len: baseVineLen * (1 + (idx % 2) * 0.11),
           theta: (idx === 0 ? -0.52 : (Math.random() - 0.5) * 0.08),
           omega: 0,
         }));
@@ -2494,11 +2501,19 @@
         if (now < spidermanCooldownUntil) return;
         spidermanCooldownUntil = now + 4500;
 
-        const anchorXs = (width < 560 ? [0.22, 0.50, 0.78] : [0.18, 0.44, 0.70, 0.90]).map(
-          (nx) => nx * width
-        );
+        const anchorXs = (
+          width < 520
+            ? [0.24, 0.76]
+            : width < 780
+              ? [0.18, 0.50, 0.82]
+              : [0.18, 0.44, 0.70, 0.90]
+        ).map((nx) => nx * width);
+        const anchorSpacing = anchorXs[1] - anchorXs[0];
         const firstAnchorX = anchorXs[0];
-        const firstLen = height < 480 ? Math.min(height * 0.23, 120) : Math.min(height * 0.28, 235);
+        const firstLen =
+          height < 480
+            ? Math.min(height * 0.23, anchorSpacing * 0.78, 120)
+            : Math.min(height * 0.28, anchorSpacing * 0.78, 235);
         const firstTheta = -0.62;
         const firstTipX = firstAnchorX + Math.sin(firstTheta) * firstLen;
         const firstTipY = Math.cos(firstTheta) * firstLen;
@@ -4811,11 +4826,15 @@
               if (v.theta > 0.30 && v.omega > 0.006) {
                 const nextIdx = mk.vineIdx + 1;
                 if (nextIdx < vineTips.length) {
-                  const target = vineTips[nextIdx];
-                  const dx = Math.max(60, target.x - mk.x);
-                  const dy = (target.y + 18) - mk.y;
+                  const nv = jungleScene.vines[nextIdx];
+                  const catchTheta = -0.22;
+                  const catchAngle = -catchTheta * 0.85;
+                  const targetX = nv.x + Math.sin(catchTheta) * nv.len - 18 * Math.sin(catchAngle);
+                  const targetY = Math.cos(catchTheta) * nv.len + 18 * Math.cos(catchAngle);
+                  const dx = Math.max(40, targetX - mk.x);
+                  const dy = targetY - mk.y;
                   const g = 0.14;
-                  const frames = Math.max(26, Math.min(44, dx / 4.3));
+                  const frames = Math.max(20, Math.min(44, dx / 4.2));
                   mk.vx = dx / frames;
                   mk.vy = (dy - 0.5 * g * frames * frames) / frames;
                 } else {
@@ -4839,16 +4858,18 @@
               if (nextIdx < vineTips.length) {
                 const nextTip = vineTips[nextIdx];
                 if (
-                  handX >= nextTip.x - 8 &&
-                  mk.vy > -0.5 &&
-                  (Math.hypot(handX - nextTip.x, handY - nextTip.y) < 36 || handX >= nextTip.x + 6)
+                  handX >= nextTip.x - 24 &&
+                  mk.vy > -0.8 &&
+                  (Math.hypot(handX - nextTip.x, handY - nextTip.y) < 30 || handX >= nextTip.x - 4)
                 ) {
                   // Grab the next vine seamlessly right when the reaching hand meets the tip
                   mk.vineIdx = nextIdx;
                   mk.mode = "swing";
                   const nv = jungleScene.vines[nextIdx];
                   nv.theta = Math.atan2(handX - nv.x, Math.max(40, handY));
-                  nv.omega = Math.min(0.025, Math.max(0.014, mk.vx / Math.max(120, nv.len)));
+                  const tangentOmega =
+                    (mk.vx * Math.cos(nv.theta) - mk.vy * Math.sin(nv.theta)) / Math.max(80, nv.len);
+                  nv.omega = Math.min(0.028, Math.max(0.012, tangentOmega));
                   const newTipX = nv.x + Math.sin(nv.theta) * nv.len;
                   const newTipY = Math.cos(nv.theta) * nv.len;
                   const newAngle = -nv.theta * 0.85;
@@ -5152,16 +5173,17 @@
                 const nextIdx = sm.anchorIdx + 1;
                 if (nextIdx < sm.anchors.length) {
                   const nextAnchorX = sm.anchors[nextIdx];
-                  const nextLen = Math.min(height * 0.27, 225);
+                  const anchorSpan = sm.anchors[nextIdx] - sm.anchors[sm.anchorIdx];
+                  const nextLen = Math.min(height * 0.27, anchorSpan * 0.76, 225);
                   const targetTheta = -0.48;
                   const targetTipX = nextAnchorX + Math.sin(targetTheta) * nextLen;
                   const targetTipY = Math.cos(targetTheta) * nextLen;
                   const targetX = targetTipX + Math.sin(targetTheta) * 4;
                   const targetY = targetTipY + ARM_REACH;
-                  const dx = Math.max(80, targetX - sm.x);
+                  const dx = Math.max(45, targetX - sm.x);
                   const dy = targetY - sm.y;
                   const g = 0.14;
-                  const frames = Math.max(22, Math.min(34, Math.round(dx / 5.6)));
+                  const frames = Math.max(18, Math.min(34, Math.round(dx / 5.2)));
                   sm.vx = dx / frames;
                   sm.vy = (dy - 0.5 * g * frames * frames) / frames;
                   sm.airFrame = 0;
