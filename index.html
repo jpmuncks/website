@@ -315,6 +315,74 @@
         -webkit-text-stroke 0.28s ease-out;
     }
 
+    /* WALL-E & EVE (alternating letter themes) */
+    body[data-effect="walle"] .char.is-walle::after {
+      opacity: 1;
+      background-image:
+        radial-gradient(circle 1.5px at 26% 28%, rgba(120, 53, 15, 0.72) 90%, transparent 100%),
+        radial-gradient(circle 1.3px at 74% 44%, rgba(68, 64, 60, 0.7) 90%, transparent 100%),
+        radial-gradient(circle 1.2px at 42% 58%, rgba(146, 64, 14, 0.62) 90%, transparent 100%),
+        repeating-linear-gradient(
+          -45deg,
+          rgba(28, 25, 23, 0.92) 0px,
+          rgba(28, 25, 23, 0.92) 4px,
+          rgba(250, 204, 21, 0.98) 4px,
+          rgba(250, 204, 21, 0.98) 8px
+        ),
+        linear-gradient(
+          168deg,
+          #fef08a 0%,
+          #eab308 30%,
+          #ca8a04 62%,
+          #78350f 100%
+        );
+      background-size: 100% 100%, 100% 100%, 100% 100%, 100% 34%, 100% 100%;
+      background-position: 0 0, 0 0, 0 0, 0 100%, 0 0;
+      background-repeat: no-repeat;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .char.is-walle {
+      filter: drop-shadow(0 0 5px rgba(234, 179, 8, 0.45));
+    }
+
+    body[data-effect="walle"] .char.is-eve::after {
+      opacity: 1;
+      background-image:
+        radial-gradient(ellipse 3.8px 2.3px at 36% 37%, #38bdf8 78%, transparent 100%),
+        radial-gradient(ellipse 3.8px 2.3px at 64% 37%, #38bdf8 78%, transparent 100%),
+        linear-gradient(
+          180deg,
+          transparent 0%,
+          transparent 24%,
+          rgba(9, 13, 22, 0.96) 27%,
+          rgba(9, 13, 22, 0.96) 49%,
+          transparent 52%
+        ),
+        repeating-linear-gradient(
+          0deg,
+          rgba(56, 189, 248, 0.16) 0px,
+          rgba(56, 189, 248, 0.16) 1px,
+          transparent 1px,
+          transparent 3px
+        ),
+        linear-gradient(
+          155deg,
+          #ffffff 0%,
+          #f8fafc 40%,
+          #e2e8f0 74%,
+          #cbd5e1 100%
+        );
+      background-size: 100% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .char.is-eve {
+      filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.62));
+    }
+
     /* Spider-Man */
     body[data-effect="spiderman"] .char::after {
       background-image: linear-gradient(
@@ -857,6 +925,26 @@
         <polyline points="9.5 19 12 16.8 14.5 19" />
       </svg>
     </button>
+    <button
+      type="button"
+      class="dock-btn"
+      data-effect-btn="walle"
+      aria-label="WALL-E and EVE space dance effect"
+      aria-pressed="false"
+      title="WALL-E & EVE"
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="6.8" y="4.2" width="4.4" height="3.3" rx="1.3" transform="rotate(10 9 5.8)" />
+        <rect x="12.8" y="4.2" width="4.4" height="3.3" rx="1.3" transform="rotate(-10 15 5.8)" />
+        <circle cx="9.1" cy="5.9" r="0.6" fill="currentColor" stroke="none" />
+        <circle cx="14.9" cy="5.9" r="0.6" fill="currentColor" stroke="none" />
+        <path d="M11.1 6h1.8M12 7.2v3.3" />
+        <rect x="6.5" y="10.5" width="11" height="9" rx="1.2" />
+        <path d="M9 13.5h6" />
+        <path d="M6.5 13.8 3.5 19.5h3z" />
+        <path d="M17.5 13.8 20.5 19.5h-3z" />
+      </svg>
+    </button>
     <span class="dock-divider" aria-hidden="true"></span>
     <button
       type="button"
@@ -902,6 +990,7 @@
         "bananas",
         "chairs",
         "ice",
+        "walle",
       ];
       let currentEffect = EFFECTS[0];
 
@@ -922,6 +1011,7 @@
             "bananasTimer",
             "clockTimer",
             "iceTimer",
+            "walleTimer",
             "embersTimer",
             "embersRestoreTimer",
           ]) {
@@ -959,6 +1049,8 @@
             "is-chair-hidden",
             "is-clock",
             "is-ice",
+            "is-walle",
+            "is-eve",
             "is-embers",
             "is-burned"
           );
@@ -1085,6 +1177,13 @@
           iceScene.fading = true;
           iceScene.fastReset = true;
         }
+        if (walleScene) {
+          walleScene.fading = true;
+          walleScene.fastReset = true;
+        }
+        for (const wp of walleMotes) {
+          wp.fastReset = true;
+        }
         for (const cf of confetti) {
           cf.fastReset = true;
         }
@@ -1094,6 +1193,7 @@
         if (santaFlight) {
           santaFlight.fastReset = true;
         }
+        if (canvasDirty) ensureTickRunning();
       }
 
       const effectBtns = Array.from(document.querySelectorAll("[data-effect-btn]"));
@@ -1175,11 +1275,15 @@
 
       // Sync shimmer wave & cache unrotated glyph rects (zero per-frame DOM reads)
       let headlineRect = null;
+      let dockRect = null;
+      const dockEl = document.querySelector(".effect-dock");
       function syncShimmerDelays() {
+        if (dockEl) dockRect = dockEl.getBoundingClientRect();
         const rect = headline.getBoundingClientRect();
         headlineRect = rect;
         if (!rect.width) return;
         for (const entry of charEntries) {
+          if (entry.chairActive) continue;
           const cRect = entry.el.getBoundingClientRect();
           entry.rect = cRect;
           const progress = (cRect.left - rect.left) / rect.width;
@@ -1249,11 +1353,9 @@
       let oceanSand = null;
       let oceanLifeCooldownUntil = 0;
 
-      const dockEl = document.querySelector(".effect-dock");
       function getDockClearance(desktopPad = 14, mobilePad = 18) {
         const fallback = height < 480 ? 64 : (width < 560 ? 140 : 88);
-        if (!dockEl) return fallback;
-        const rect = dockEl.getBoundingClientRect();
+        const rect = dockRect || (dockEl ? dockEl.getBoundingClientRect() : null);
         if (!rect || rect.height === 0) return fallback;
         return Math.max(fallback, Math.ceil(height - rect.top) + (width < 560 ? mobilePad : desktopPad));
       }
@@ -1275,6 +1377,9 @@
       const iceFlakes = [];
       let iceScene = null;
       let iceCooldownUntil = 0;
+      let walleScene = null;
+      let walleCooldownUntil = 0;
+      const walleMotes = [];
       const confetti = [];
       let confettiCooldownUntil = 0;
       const fireworks = [];
@@ -2072,16 +2177,17 @@
         ctx.closePath();
 
         if (lit) {
-          ctx.shadowColor = "rgba(239, 68, 68, 0.85)";
-          ctx.shadowBlur = 10;
+          // Soft LED bloom without expensive per-segment shadowBlur
+          ctx.strokeStyle = "rgba(239, 68, 68, 0.24)";
+          ctx.lineWidth = thick * 1.45;
+          ctx.lineJoin = "round";
+          ctx.stroke();
           ctx.fillStyle = "#ff3b30";
           ctx.fill();
-          ctx.shadowBlur = 0;
-          ctx.fillStyle = "rgba(254, 202, 202, 0.55)";
           ctx.beginPath();
           ctx.moveTo(sx + ux * tip * 0.7, sy + uy * tip * 0.7);
           ctx.lineTo(ex - ux * tip * 0.7, ey - uy * tip * 0.7);
-          ctx.strokeStyle = "rgba(254, 202, 202, 0.45)";
+          ctx.strokeStyle = "rgba(254, 202, 202, 0.5)";
           ctx.lineWidth = Math.max(0.8, thick * 0.24);
           ctx.stroke();
         } else {
@@ -2312,6 +2418,101 @@
           fastReset: false,
           exited: false,
           sprays: [],
+        };
+      }
+
+      function spawnWalleForChar(entry) {
+        if (walleScene) return;
+        const now = performance.now();
+        const isWalle = entry.index % 2 === 0;
+        const cls = isWalle ? "is-walle" : "is-eve";
+        if (!entry.el.classList.contains(cls)) {
+          entry.el.classList.add(cls);
+        }
+        if (entry.walleTimer) clearTimeout(entry.walleTimer);
+        entry.walleTimer = setTimeout(() => {
+          if (walleScene && !walleScene.fading) return;
+          entry.el.classList.remove("is-walle", "is-eve");
+          entry.walleTimer = null;
+        }, 2800);
+
+        const rect = entry.el.getBoundingClientRect();
+        for (let k = 0; k < 3; k++) {
+          walleMotes.push({
+            x: rect.left + Math.random() * rect.width,
+            y: rect.top + Math.random() * rect.height,
+            vx: (Math.random() - 0.5) * 0.8,
+            vy: isWalle ? 0.35 + Math.random() * 0.5 : -0.45 - Math.random() * 0.55,
+            size: isWalle ? 1.5 + Math.random() * 1.6 : 1.8 + Math.random() * 2.0,
+            color: isWalle
+              ? (Math.random() < 0.6 ? "#eab308" : "#78350f")
+              : (Math.random() < 0.7 ? "#38bdf8" : "#34d399"),
+            isRing: !isWalle && k === 0,
+            age: 0,
+            maxAge: 36 + Math.floor(Math.random() * 22),
+            fastReset: false,
+          });
+        }
+
+        if (charEntries.every((e) => e.el.classList.contains("is-walle") || e.el.classList.contains("is-eve"))) {
+          launchWalleScene();
+        }
+      }
+
+      function launchWalleScene() {
+        const now = performance.now();
+        if (walleScene || now < walleCooldownUntil) return;
+        walleCooldownUntil = now + 5000;
+
+        for (const e of charEntries) {
+          if (e.walleTimer) {
+            clearTimeout(e.walleTimer);
+            e.walleTimer = null;
+          }
+        }
+
+        const stars = [];
+        for (let i = 0; i < 65; i++) {
+          stars.push({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            r: 0.7 + Math.random() * 1.6,
+            phase: Math.random() * Math.PI * 2,
+            tint: i % 5 === 0 ? "#bae6fd" : (i % 7 === 0 ? "#fef08a" : "#ffffff"),
+          });
+        }
+
+        const hRect = headlineRect || headline.getBoundingClientRect();
+        const cx = (hRect.left + hRect.right) * 0.5 || width * 0.5;
+        const cy = (hRect.top + hRect.bottom) * 0.5 || height * 0.45;
+        const dockClear = getDockClearance(14, 22);
+        const safeH = Math.max(240, height - dockClear);
+        const sc = width < 520 ? 0.86 : 1.12;
+        const orbitRx = Math.min(width * 0.45, Math.max(hRect.width * 0.5 + 88 * sc, 270));
+        const orbitRy = Math.min(safeH * 0.43, Math.max(hRect.height * 0.5 + 96 * sc, 165));
+        const entryAng = -Math.PI * 0.71;
+        const entryX = cx + Math.cos(entryAng) * orbitRx;
+        const entryY = Math.max(42, Math.min(safeH - 36, cy + Math.sin(entryAng) * orbitRy));
+        const startY = entryY + 38;
+
+        walleScene = {
+          age: 0,
+          totalFrames: 480,
+          opacity: 0.04,
+          fading: false,
+          fastReset: false,
+          stars,
+          eveRings: [],
+          eveRibbon: [],
+          foamPuffs: [],
+          sparkles: [],
+          ex: -55 + 20 * sc,
+          ey: startY - 10,
+          wx: -55 - 20 * sc,
+          wy: startY + 10,
+          eRot: Math.PI * 0.5,
+          wRot: Math.PI * 0.5,
+          wSpin: 0,
         };
       }
 
@@ -3950,13 +4151,15 @@
       // Hover / pointer detection
       function triggerNearPointer(clientX, clientY) {
         const radius = 26;
+        let triggered = false;
         for (const entry of charEntries) {
-          const rect = entry.el.getBoundingClientRect();
+          const rect = entry.rect || entry.el.getBoundingClientRect();
           const cx = Math.max(rect.left, Math.min(clientX, rect.right));
           const cy = Math.max(rect.top, Math.min(clientY, rect.bottom));
           const dx = clientX - cx;
           const dy = clientY - cy;
           if (dx * dx + dy * dy <= radius * radius) {
+            triggered = true;
             if (currentEffect === "butterflies") {
               if (entry.state === "intact") spawnButterfliesForChar(entry);
             } else if (currentEffect === "tiedye") {
@@ -3985,6 +4188,8 @@
               spawnClockForChar(entry);
             } else if (currentEffect === "ice") {
               spawnIceForChar(entry);
+            } else if (currentEffect === "walle") {
+              spawnWalleForChar(entry);
             } else if (currentEffect === "spiderman") {
               spawnSpidermanForChar(entry);
             } else if (currentEffect === "embers") {
@@ -3992,6 +4197,7 @@
             }
           }
         }
+        if (triggered) ensureTickRunning();
       }
 
       window.addEventListener("pointermove", (e) => {
@@ -4207,7 +4413,20 @@
 
       let animId = null;
       let canvasDirty = false;
+      function ensureTickRunning() {
+        if (animId === null && !document.hidden) {
+          animId = requestAnimationFrame(tick);
+        }
+      }
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) ensureTickRunning();
+      });
+
       function tick() {
+        if (document.hidden) {
+          animId = null;
+          return;
+        }
         const hasParticles =
           butterflies.length > 0 ||
           flowers.length > 0 ||
@@ -4230,6 +4449,8 @@
           iceChars.length > 0 ||
           iceFlakes.length > 0 ||
           iceScene !== null ||
+          walleScene !== null ||
+          walleMotes.length > 0 ||
           confetti.length > 0 ||
           fireworks.length > 0 ||
           jungleScene !== null ||
@@ -4250,7 +4471,7 @@
             ctx.clearRect(0, 0, width, height);
             canvasDirty = false;
           }
-          animId = requestAnimationFrame(tick);
+          animId = null;
           return;
         }
         canvasDirty = true;
@@ -4969,13 +5190,16 @@
           fp.x += fp.vx;
           fp.y += fp.vy;
           const alpha = Math.max(0, 1 - fp.age / fp.maxAge);
+          const rad = fp.size * (0.5 + 0.5 * alpha);
           ctx.save();
-          ctx.globalAlpha = alpha;
-          ctx.shadowColor = fp.color;
-          ctx.shadowBlur = 8 * alpha;
+          ctx.globalAlpha = alpha * 0.25;
           ctx.fillStyle = fp.color;
           ctx.beginPath();
-          ctx.arc(fp.x, fp.y, fp.size * (0.5 + 0.5 * alpha), 0, Math.PI * 2);
+          ctx.arc(fp.x, fp.y, rad * 1.85, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = alpha;
+          ctx.beginPath();
+          ctx.arc(fp.x, fp.y, rad, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
         }
@@ -5006,7 +5230,7 @@
               }
             }
 
-            const rect = cc.entry.el.getBoundingClientRect();
+            const rect = cc.entry.rect || cc.entry.el.getBoundingClientRect();
             const cx = rect.left + rect.width / 2;
             const cy = rect.top + rect.height / 2;
             const isNarrow = cc.ch === "i" || cc.ch === "l";
@@ -5050,9 +5274,12 @@
                 drawLedSegment(cx, mid - boxH * 0.08, cx, bot, thick, true, alpha);
               } else if (key === "dp_top") {
                 ctx.save();
+                ctx.globalAlpha = alpha * 0.25;
+                ctx.fillStyle = "#ef4444";
+                ctx.beginPath();
+                ctx.arc(cx, top + boxH * 0.14, thick * 1.05, 0, Math.PI * 2);
+                ctx.fill();
                 ctx.globalAlpha = alpha;
-                ctx.shadowColor = "rgba(239, 68, 68, 0.85)";
-                ctx.shadowBlur = 10;
                 ctx.fillStyle = "#ff3b30";
                 ctx.beginPath();
                 ctx.arc(cx, top + boxH * 0.14, thick * 0.62, 0, Math.PI * 2);
@@ -5525,7 +5752,7 @@
               }
             }
 
-            const rect = ic.entry.el.getBoundingClientRect();
+            const rect = ic.entry.rect || ic.entry.el.getBoundingClientRect();
             const cx = rect.left + rect.width * 0.5;
             const cy = rect.top + rect.height * 0.5;
             ctx.save();
@@ -5913,6 +6140,778 @@
             ctx.fill();
           }
 
+          ctx.restore();
+        }
+
+        // Update & draw WALL-E & EVE letter motes
+        for (let i = walleMotes.length - 1; i >= 0; i--) {
+          const wm = walleMotes[i];
+          wm.age += wm.fastReset ? 5 : 1;
+          if (wm.age >= wm.maxAge) {
+            walleMotes.splice(i, 1);
+            continue;
+          }
+          wm.x += wm.vx;
+          wm.y += wm.vy;
+          const alpha = Math.max(0, 1 - wm.age / wm.maxAge);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          if (wm.isRing) {
+            ctx.strokeStyle = wm.color;
+            ctx.lineWidth = 1.1;
+            ctx.beginPath();
+            ctx.arc(wm.x, wm.y, wm.size + wm.age * 0.14, 0, Math.PI * 2);
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = wm.color;
+            ctx.beginPath();
+            ctx.arc(wm.x, wm.y, wm.size, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // Update & draw WALL-E & EVE "Define Dancing" Space Dance finale
+        if (walleScene) {
+          const ws = walleScene;
+          ws.age += ws.fastReset ? 6 : 1;
+          if (ws.age >= ws.totalFrames) {
+            ws.fading = true;
+          }
+          if (!ws.fading) {
+            ws.opacity = Math.min(0.98, ws.opacity + 0.045);
+          } else {
+            ws.opacity -= ws.fastReset ? 0.09 : 0.032;
+            if (ws.opacity <= 0.01) {
+              for (const e of charEntries) {
+                e.el.classList.remove("is-walle", "is-eve");
+              }
+              walleScene = null;
+            }
+          }
+        }
+
+        if (walleScene) {
+          const ws = walleScene;
+          const t = Math.min(1, ws.age / ws.totalFrames);
+          const dockClear = getDockClearance(14, 22);
+          const safeH = Math.max(240, height - dockClear);
+          const hRect = headlineRect || headline.getBoundingClientRect();
+          const cx = (hRect.left + hRect.right) * 0.5 || width * 0.5;
+          const cy = (hRect.top + hRect.bottom) * 0.5 || safeH * 0.46;
+          const sc = width < 520 ? 0.84 : 1.12;
+          const baseHelixR = (width < 520 ? 18 : 28) * sc;
+          const maxSafeRx = Math.max(120, width * 0.5 - baseHelixR - 26 * sc);
+          const orbitRx = Math.min(maxSafeRx, Math.max(hRect.width * 0.5 + 88 * sc, 270));
+          const orbitRy = Math.min(safeH * 0.43, Math.max(hRect.height * 0.5 + 96 * sc, 165));
+
+          ctx.save();
+          ctx.globalAlpha = ws.opacity;
+
+          // Subtle deep-space nebula wash + multi-layer twinkling starfield
+          const nebGrad = ctx.createRadialGradient(cx, cy, 20, cx, cy, Math.max(orbitRx, orbitRy) * 1.45);
+          nebGrad.addColorStop(0, "rgba(56, 189, 248, 0.05)");
+          nebGrad.addColorStop(0.55, "rgba(139, 92, 246, 0.04)");
+          nebGrad.addColorStop(1, "rgba(15, 23, 42, 0)");
+          ctx.fillStyle = nebGrad;
+          ctx.fillRect(0, 0, width, height);
+
+          for (const st of ws.stars) {
+            const tw = 0.35 + 0.65 * Math.abs(Math.sin(ws.age * 0.045 + st.phase));
+            ctx.globalAlpha = ws.opacity * tw * 0.78;
+            ctx.fillStyle = st.tint;
+            ctx.beginPath();
+            ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = ws.opacity;
+
+          // --- Choreography: Spiraling Together Around the Surrounding Space (never crossing over the letters) ---
+          const prevEx = ws.ex;
+          const prevEy = ws.ey;
+          const prevWx = ws.wx;
+          const prevWy = ws.wy;
+
+          let targetEx, targetEy, targetWx, targetWy;
+          let eDepth = 0;
+          let wDepth = 0;
+          let eRoll = Math.PI; // π = front visible, 0 = back visible
+          let wRoll = Math.PI;
+          let isHoverPause = false;
+          const topY = Math.max(54, cy - orbitRy);
+          const entryT = 0.095;
+          const entryAng = -Math.PI * 0.71;
+          const waltzSpan = 0.76 - entryT;
+          const orbitSpeed = (1.18 * Math.PI * 2.21) / waltzSpan;
+          const entryX = cx + Math.cos(entryAng) * orbitRx;
+          const entryY = Math.max(42, Math.min(safeH - 36, cy + Math.sin(entryAng) * orbitRy));
+
+          if (t < entryT) {
+            // 1. Constant-speed entrance matching the exact initial velocity & twist rate of the loop path
+            const u = t / entryT;
+            const m1x = -orbitRx * Math.sin(entryAng) * orbitSpeed * entryT;
+            const m1y = orbitRy * Math.cos(entryAng) * orbitSpeed * entryT;
+            const p0x = entryX - m1x;
+            const p0y = entryY - m1y;
+            const danceX = p0x + (entryX - p0x) * u;
+            const danceY = p0y + (entryY - p0y) * u;
+
+            const tanAng = Math.atan2(m1y, m1x);
+            const perpX = -Math.sin(tanAng);
+            const perpY = Math.cos(tanAng);
+            const helixAng = (u - 1) * Math.PI * 1.52;
+            const lat = Math.sin(helixAng) * baseHelixR;
+            eDepth = Math.cos(helixAng);
+            wDepth = -eDepth;
+            eRoll = helixAng;
+            wRoll = Math.PI - helixAng;
+            targetEx = danceX + perpX * lat;
+            targetEy = danceY + perpY * lat;
+            targetWx = danceX - perpX * lat;
+            targetWy = danceY - perpY * lat;
+          } else if (t < 0.76) {
+            // 2. C1-continuous 3D corkscrew waltz ending directly in their facing-forward-pose (zero overshoot!)
+            const u = (t - entryT) / waltzSpan;
+            const u2 = u * u;
+            const fU = -0.82 * u2 * u + 0.64 * u2 + 1.18 * u; // f(0)=0, f'(0)=1.18, f(1)=1, f'(1)=0
+            const orbitAng = entryAng + fU * Math.PI * 2.21;
+            const danceX = cx + Math.cos(orbitAng) * orbitRx;
+            const danceY = Math.max(42, Math.min(safeH - 36, cy + Math.sin(orbitAng) * orbitRy));
+
+            // Tangent & perpendicular normal of the loop's path
+            const tx = -orbitRx * Math.sin(orbitAng);
+            const ty = orbitRy * Math.cos(orbitAng);
+            const tLen = Math.max(1, Math.hypot(tx, ty));
+            const perpX = -ty / tLen;
+            const perpY = tx / tLen;
+
+            // Corkscrew around the loop vector (9π = 4.5 twists -> ends at cos(9π) = -1 = front!)
+            const helixAng = fU * Math.PI * 9;
+            const lat = Math.sin(helixAng) * baseHelixR;
+            const settleT = fU > 0.78 ? (fU - 0.78) / 0.22 : 0;
+            const settleSmooth = settleT * settleT * (3 - 2 * settleT);
+
+            eDepth = Math.cos(helixAng) * (1 - settleSmooth);
+            wDepth = -Math.cos(helixAng) * (1 - settleSmooth);
+            eRoll = helixAng * (1 - settleSmooth) + Math.PI * 9 * settleSmooth;
+            wRoll = (Math.PI - helixAng) * (1 - settleSmooth) + (-Math.PI * 7) * settleSmooth;
+
+            targetEx = danceX + (perpX * lat) * (1 - settleSmooth) + baseHelixR * settleSmooth;
+            targetEy = danceY + (perpY * lat) * (1 - settleSmooth);
+            targetWx = danceX - (perpX * lat) * (1 - settleSmooth) - baseHelixR * settleSmooth;
+            targetWy = danceY - (perpY * lat) * (1 - settleSmooth);
+            if (settleSmooth > 0.65) isHoverPause = true;
+          } else if (t < 0.86) {
+            // 3. Steady tender mid-air hover already at (cx ± baseHelixR, topY) in facing-forward-pose
+            isHoverPause = true;
+            const u = (t - 0.76) / 0.10;
+            const bob = Math.sin(u * Math.PI) * 3;
+            eRoll = Math.PI;
+            wRoll = Math.PI;
+            targetEx = cx + baseHelixR;
+            targetEy = topY - bob;
+            targetWx = cx - baseHelixR;
+            targetWy = topY + bob;
+          } else {
+            // 4. Silky cubic ease-in soaring head-first exit upward-right together
+            const u = (t - 0.86) / 0.14;
+            const ease = u * u * u;
+            eRoll = Math.PI;
+            wRoll = Math.PI;
+            targetEx = cx + baseHelixR + ease * (width * 0.72);
+            targetEy = topY - ease * (safeH * 0.72);
+            targetWx = cx - baseHelixR + ease * (width * 0.72);
+            targetWy = topY - ease * (safeH * 0.66);
+          }
+
+          ws.ex += (targetEx - ws.ex) * 0.42;
+          ws.ey += (targetEy - ws.ey) * 0.42;
+          ws.wx += (targetWx - ws.wx) * 0.42;
+          ws.wy += (targetWy - ws.wy) * 0.42;
+
+          const evx = ws.ex - prevEx;
+          const evy = ws.ey - prevEy;
+          const wvx = ws.wx - prevWx;
+          const wvy = ws.wy - prevWy;
+          const eAngle = Math.atan2(evy, evx);
+          const wAngle = Math.atan2(wvy, wvx);
+          const eSpeed = Math.hypot(evx, evy);
+          const wSpeed = Math.hypot(wvx, wvy);
+
+          // Both EVE and WALL-E fly HEAD-FIRST along their velocity vectors (upright during hover)
+          const targetERot = isHoverPause ? 0 : (eAngle + Math.PI * 0.5);
+          let rotDiff = targetERot - ws.eRot;
+          while (rotDiff > Math.PI) rotDiff -= Math.PI * 2;
+          while (rotDiff < -Math.PI) rotDiff += Math.PI * 2;
+          ws.eRot += rotDiff * 0.20;
+
+          const targetWRot = isHoverPause ? 0 : (wAngle + Math.PI * 0.5);
+          let wRotDiff = targetWRot - ws.wRot;
+          while (wRotDiff > Math.PI) wRotDiff -= Math.PI * 2;
+          while (wRotDiff < -Math.PI) wRotDiff += Math.PI * 2;
+          ws.wRot += wRotDiff * 0.20;
+
+          const eFacing = 1;
+          const wFacing = 1;
+          const wLocalBank = ws.wRot;
+
+          // 3D depth scaling from corkscrew z
+          const eSc = sc * (1 + 0.14 * eDepth);
+          const wSc = sc * (1 + 0.14 * wDepth);
+
+          // --- Spawn EVE's glowing colored ion rings directly from her bottom (+y in rotated space) ---
+          const EVE_RING_COLORS = ["#38bdf8", "#22d3ee", "#818cf8", "#a855f7", "#c084fc", "#7dd3fc"];
+          const eveTailX = ws.ex - Math.sin(ws.eRot) * 22 * eSc;
+          const eveTailY = ws.ey + Math.cos(ws.eRot) * 22 * eSc;
+          if (eSpeed > 1.0 && ws.age % 3 === 0 && !ws.fading) {
+            ws.eveRings.push({
+              x: eveTailX,
+              y: eveTailY,
+              angle: ws.eRot - Math.PI * 0.5,
+              r: 6.5 * eSc,
+              color: EVE_RING_COLORS[ws.eveRings.length % EVE_RING_COLORS.length],
+              alpha: 0.94,
+            });
+          }
+          ws.eveRibbon.push({ x: eveTailX, y: eveTailY });
+          if (ws.eveRibbon.length > 34) ws.eveRibbon.shift();
+
+          // Aim WALL-E's extinguisher nozzle strictly opposite his flight vector, synced to exact 3D gripX
+          const jetAngle = wAngle + Math.PI;
+          const wGripLocalX = Math.sin(wRoll) * 13 * wFacing;
+          const cosWB = Math.cos(wLocalBank);
+          const sinWB = Math.sin(wLocalBank);
+          const gripWorldX = ws.wx + (wGripLocalX * cosWB - 6 * sinWB) * wSc;
+          const gripWorldY = ws.wy + (wGripLocalX * sinWB + 6 * cosWB) * wSc;
+          const nozX = gripWorldX + Math.cos(jetAngle) * 21 * wSc;
+          const nozY = gripWorldY + Math.sin(jetAngle) * 21 * wSc;
+
+          // --- Continuous pressurized CO2 foam stream from nozzle (no start/stop!) ---
+          const thrustOn = !ws.fading && !isHoverPause && wSpeed > 0.6;
+          if (thrustOn && ws.age % 2 === 0) {
+            for (let p = 0; p < 2; p++) {
+              const spread = (Math.random() - 0.5) * 0.36;
+              const jetSpd = (3.0 + Math.random() * 2.6) * sc;
+              ws.foamPuffs.push({
+                x: nozX + (Math.random() - 0.5) * 2.5,
+                y: nozY + (Math.random() - 0.5) * 2.5,
+                vx: Math.cos(jetAngle + spread) * jetSpd,
+                vy: Math.sin(jetAngle + spread) * jetSpd,
+                r: (3.0 + Math.random() * 3.6) * sc,
+                alpha: 0.92,
+              });
+            }
+            if (Math.random() < 0.75) {
+              ws.sparkles.push({
+                x: nozX,
+                y: nozY,
+                vx: Math.cos(jetAngle + (Math.random() - 0.5) * 0.6) * 4.0,
+                vy: Math.sin(jetAngle + (Math.random() - 0.5) * 0.6) * 4.0,
+                r: 1.4 * sc,
+                color: Math.random() < 0.5 ? "#ffffff" : "#bae6fd",
+                alpha: 0.95,
+              });
+            }
+          }
+
+          // Tender sparkle between them during hover pause
+          if (isHoverPause && ws.age % 6 === 0) {
+            ws.sparkles.push({
+              x: (ws.ex + ws.wx) * 0.5 + (Math.random() - 0.5) * 18,
+              y: (ws.ey + ws.wy) * 0.5 - 10 + (Math.random() - 0.5) * 12,
+              vx: (Math.random() - 0.5) * 0.6,
+              vy: -0.6 - Math.random() * 0.5,
+              r: 2.0 * sc,
+              color: Math.random() < 0.5 ? "#fef08a" : "#7dd3fc",
+              alpha: 0.95,
+            });
+          }
+
+          // 1. Draw EVE's soft atmospheric wake mist (subtle so the colored rings float freely)
+          if (ws.eveRibbon.length > 2) {
+            for (let i = 1; i < ws.eveRibbon.length; i++) {
+              const p0 = ws.eveRibbon[i - 1];
+              const p1 = ws.eveRibbon[i];
+              const frac = i / ws.eveRibbon.length;
+              ctx.strokeStyle = `rgba(56, 189, 248, ${(frac * 0.16 * ws.opacity).toFixed(3)})`;
+              ctx.lineWidth = 3.2 * frac * sc;
+              ctx.lineCap = "round";
+              ctx.beginPath();
+              ctx.moveTo(p0.x, p0.y);
+              ctx.lineTo(p1.x, p1.y);
+              ctx.stroke();
+            }
+          }
+
+          // 2. Draw EVE's expanding colored ion rings (perpendicular to velocity tangent with soft bloom)
+          for (let i = ws.eveRings.length - 1; i >= 0; i--) {
+            const rg = ws.eveRings[i];
+            rg.r += 0.5 * sc;
+            rg.alpha -= 0.022;
+            if (rg.alpha <= 0.02) {
+              ws.eveRings.splice(i, 1);
+              continue;
+            }
+            ctx.save();
+            ctx.translate(rg.x, rg.y);
+            ctx.rotate(rg.angle + Math.PI * 0.5);
+            ctx.strokeStyle = rg.color;
+            ctx.lineCap = "round";
+            const lw = 2.4 * rg.alpha + 0.8;
+            ctx.globalAlpha = ws.opacity * rg.alpha * 0.24;
+            ctx.lineWidth = lw * 2.4;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, rg.r, rg.r * 0.4, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.globalAlpha = ws.opacity * rg.alpha;
+            ctx.lineWidth = lw;
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // 3. Draw WALL-E's crisp pressurized CO2 foam puffs
+          for (let i = ws.foamPuffs.length - 1; i >= 0; i--) {
+            const fp = ws.foamPuffs[i];
+            fp.vx *= 0.95;
+            fp.vy *= 0.95;
+            fp.x += fp.vx;
+            fp.y += fp.vy;
+            fp.r += 0.32 * sc;
+            fp.alpha -= 0.025;
+            if (fp.alpha <= 0.02) {
+              ws.foamPuffs.splice(i, 1);
+              continue;
+            }
+            ctx.save();
+            ctx.globalAlpha = ws.opacity * fp.alpha;
+            const fGrad = ctx.createRadialGradient(fp.x, fp.y, 0, fp.x, fp.y, fp.r);
+            fGrad.addColorStop(0, "rgba(255, 255, 255, 0.98)");
+            fGrad.addColorStop(0.5, "rgba(224, 242, 254, 0.72)");
+            fGrad.addColorStop(1, "rgba(186, 230, 253, 0)");
+            ctx.fillStyle = fGrad;
+            ctx.beginPath();
+            ctx.arc(fp.x, fp.y, fp.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // 3b. Draw crisp 4-point ice-crystal & stardust sparkles
+          for (let i = ws.sparkles.length - 1; i >= 0; i--) {
+            const sp = ws.sparkles[i];
+            sp.vx *= 0.96;
+            sp.vy *= 0.96;
+            sp.x += sp.vx;
+            sp.y += sp.vy;
+            sp.alpha -= 0.028;
+            if (sp.alpha <= 0.02) {
+              ws.sparkles.splice(i, 1);
+              continue;
+            }
+            ctx.save();
+            ctx.translate(sp.x, sp.y);
+            ctx.globalAlpha = ws.opacity * sp.alpha;
+            ctx.fillStyle = sp.color;
+            ctx.beginPath();
+            ctx.moveTo(0, -sp.r * 1.4);
+            ctx.lineTo(sp.r * 0.55, 0);
+            ctx.lineTo(0, sp.r * 1.4);
+            ctx.lineTo(-sp.r * 0.55, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // Helpers so we can depth-sort EVE & WALL-E (whichever is closer draws on top)
+          const cosER = Math.cos(eRoll); // +1 = closer (back), -1 = farther (front)
+          const sinER = Math.sin(eRoll);
+          const cosWR = Math.cos(wRoll);
+          const sinWR = Math.sin(wRoll);
+
+          const drawEve = () => {
+            ctx.save();
+            ctx.translate(ws.ex, ws.ey);
+            ctx.rotate(ws.eRot);
+            ctx.scale(eFacing * eSc, eSc);
+
+            // Soft cyan hover glow at base
+            const thrGrad = ctx.createRadialGradient(0, 20, 1, 0, 22, 18);
+            thrGrad.addColorStop(0, "rgba(56, 189, 248, 0.8)");
+            thrGrad.addColorStop(1, "rgba(56, 189, 248, 0)");
+            ctx.fillStyle = thrGrad;
+            ctx.beginPath();
+            ctx.arc(0, 22, 18, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 3D pearlescent porcelain-white ovoid body
+            const eveBodyGrad = ctx.createRadialGradient(-4, -2, 2, 0, 6, 20);
+            eveBodyGrad.addColorStop(0, "#ffffff");
+            eveBodyGrad.addColorStop(0.55, "#f1f5f9");
+            eveBodyGrad.addColorStop(1, "#94a3b8");
+            ctx.fillStyle = eveBodyGrad;
+            ctx.beginPath();
+            ctx.moveTo(-13, -8);
+            ctx.bezierCurveTo(-14, 6, -7, 21, 0, 22);
+            ctx.bezierCurveTo(7, 21, 14, 6, 13, -8);
+            ctx.quadraticCurveTo(0, -11, -13, -8);
+            ctx.closePath();
+            ctx.fill();
+
+            // Chest seam & green plant-directive indicator (only visible on front half: cosER < 0.15)
+            if (cosER < 0.15) {
+              const fVis = Math.min(1, (0.15 - cosER) / 0.45);
+              ctx.save();
+              ctx.globalAlpha = ws.opacity * fVis;
+              ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+              ctx.lineWidth = 0.7;
+              ctx.beginPath();
+              ctx.moveTo(-9, -1);
+              ctx.quadraticCurveTo(0, 1, 9, -1);
+              ctx.stroke();
+              ctx.fillStyle = "#34d399";
+              ctx.beginPath();
+              ctx.arc(-sinER * 5, 3.5, 1.3, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+            } else {
+              // Subtle back spine seam when showing EVE's back (closer to us)
+              ctx.strokeStyle = "rgba(148, 163, 184, 0.28)";
+              ctx.lineWidth = 0.8;
+              ctx.beginPath();
+              ctx.moveTo(sinER * 4, -7);
+              ctx.lineTo(sinER * 2, 17);
+              ctx.stroke();
+            }
+
+            // Animated floating crescent arms wrapping around 3D body
+            const armSwing = Math.sin(ws.age * 0.12) * 0.16;
+            for (const side of [-1, 1]) {
+              const ax = side * 15 * Math.abs(cosER) + sinER * side * 3;
+              ctx.fillStyle = "#f8fafc";
+              ctx.strokeStyle = "#94a3b8";
+              ctx.lineWidth = 0.7;
+              ctx.beginPath();
+              ctx.ellipse(ax, 3, 3.3, 11.5, side * (-0.24 + armSwing) * cosER, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+            }
+
+            // Detached floating head with 3D porcelain shading
+            const headGrad = ctx.createRadialGradient(-3, -21, 1, 0, -18, 13);
+            headGrad.addColorStop(0, "#ffffff");
+            headGrad.addColorStop(0.7, "#f1f5f9");
+            headGrad.addColorStop(1, "#cbd5e1");
+            ctx.fillStyle = headGrad;
+            ctx.beginPath();
+            ctx.ellipse(0, -18, 12.8, 9.6, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Obsidian visor & cyan eyes (front when cosER < 0.25, pure white back of head when cosER >= 0.25)
+            if (cosER < 0.25) {
+              const faceAlpha = Math.min(1, (0.25 - cosER) / 0.45);
+              const vW = Math.max(2.5, 9.8 * Math.abs(cosER));
+              const vOff = -sinER * 5.5;
+              ctx.save();
+              ctx.globalAlpha = ws.opacity * faceAlpha;
+              ctx.fillStyle = "#060913";
+              ctx.beginPath();
+              ctx.ellipse(vOff + 1.2 * Math.abs(cosER), -17.5, vW, 6.4, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.strokeStyle = "rgba(255, 255, 255, 0.24)";
+              ctx.lineWidth = 1.1;
+              ctx.beginPath();
+              ctx.arc(vOff, -18.5, Math.min(6.8, vW * 0.8), Math.PI * 1.12, Math.PI * 1.68);
+              ctx.stroke();
+
+              // Expressive glowing cyan LED happy crescents (^ ^)
+              ctx.strokeStyle = "#38bdf8";
+              ctx.lineCap = "round";
+              const eyeSpread = 3.8 * Math.max(0.35, Math.abs(cosER));
+              ctx.save();
+              ctx.globalAlpha = ws.opacity * faceAlpha * 0.28;
+              ctx.lineWidth = 4.6;
+              ctx.beginPath();
+              ctx.arc(vOff - eyeSpread, -16.6, 2.4, Math.PI + 0.25, -0.25);
+              ctx.stroke();
+              ctx.beginPath();
+              ctx.arc(vOff + eyeSpread, -16.6, 2.4, Math.PI + 0.25, -0.25);
+              ctx.stroke();
+              ctx.restore();
+              ctx.lineWidth = 2.4;
+              ctx.beginPath();
+              ctx.arc(vOff - eyeSpread, -16.6, 2.4, Math.PI + 0.25, -0.25);
+              ctx.stroke();
+              ctx.beginPath();
+              ctx.arc(vOff + eyeSpread, -16.6, 2.4, Math.PI + 0.25, -0.25);
+              ctx.stroke();
+              ctx.restore();
+            }
+            ctx.restore();
+          };
+
+          const drawWalle = () => {
+            ctx.save();
+            ctx.translate(ws.wx, ws.wy);
+            ctx.rotate(wLocalBank);
+            ctx.scale(wFacing * wSc, wSc);
+
+            // True 3D orthographic projection around Y-axis (yaw = wRoll, where cosWR = -1 is front, +1 is back)
+            // In local 3D: +x = right, -x = left, +z = front, -z = back
+            const pX = (lx, lz) => lx * -cosWR + lz * sinWR;
+            const frontVisible = cosWR < 0.12;
+
+            const drawExtinguisher = () => {
+              const gripX = pX(0, 13);
+              ctx.strokeStyle = "#78716c";
+              ctx.lineWidth = 2.8;
+              ctx.lineCap = "round";
+              ctx.beginPath();
+              ctx.moveTo(pX(-12, 3), 0);
+              ctx.lineTo(gripX - 4, 6);
+              ctx.moveTo(pX(12, 3), 0);
+              ctx.lineTo(gripX + 4, 6);
+              ctx.stroke();
+
+              ctx.save();
+              ctx.translate(gripX, 6);
+              if (wFacing === -1) ctx.scale(-1, 1);
+              ctx.rotate(jetAngle - wLocalBank);
+              ctx.fillStyle = "#dc2626";
+              ctx.strokeStyle = "#7f1d1d";
+              ctx.lineWidth = 0.9;
+              ctx.beginPath();
+              ctx.roundRect(-6, -3.5, 16, 7, 2.6);
+              ctx.fill();
+              ctx.stroke();
+              ctx.fillStyle = "#cbd5e1";
+              ctx.fillRect(10, -2, 2.4, 4);
+              ctx.fillStyle = "#090d16";
+              ctx.strokeStyle = "#475569";
+              ctx.lineWidth = 0.7;
+              ctx.beginPath();
+              ctx.moveTo(12, 0);
+              ctx.lineTo(22, -3.6);
+              ctx.lineTo(22, 3.6);
+              ctx.closePath();
+              ctx.fill();
+              ctx.stroke();
+              ctx.restore();
+            };
+
+            // Iconic WALL-E chunky triangular caterpillar treads overlapping lower cube sides
+            const drawTread = (side) => {
+              const tx = side * 13.5;
+              const xRear = pX(tx, -10.5);
+              const xFront = pX(tx, 10.5);
+              const xTop = pX(tx, -1.5);
+              const tThick = Math.max(2.6, 4.6 * Math.abs(cosWR));
+
+              // Outer rubber/steel track loop
+              ctx.fillStyle = "#1c1917";
+              ctx.strokeStyle = "#57534e";
+              ctx.lineWidth = 1.2;
+              ctx.beginPath();
+              ctx.moveTo(xRear - tThick, 20.5);
+              ctx.lineTo(xFront + tThick, 20.5);
+              ctx.lineTo(xFront + tThick * 0.75, 14.5);
+              ctx.lineTo(xTop + tThick * 0.55, 3.5);
+              ctx.lineTo(xTop - tThick * 0.55, 3.5);
+              ctx.lineTo(xRear - tThick * 0.75, 13.0);
+              ctx.closePath();
+              ctx.fill();
+              ctx.stroke();
+
+              // Drive wheels (visible when tread is seen from side/3-4)
+              if (Math.abs(sinWR) > 0.25) {
+                ctx.fillStyle = "#78716c";
+                ctx.beginPath();
+                ctx.arc(xRear, 16.5, 2.8, 0, Math.PI * 2);
+                ctx.arc(xFront, 17.5, 2.2, 0, Math.PI * 2);
+                ctx.arc(xTop, 7.0, 2.0, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            };
+
+            if (!frontVisible) drawExtinguisher();
+
+            // Depth-sort left & right treads
+            const leftTreadZ = -sinWR * -13.5;
+            const rightTreadZ = -sinWR * 13.5;
+            if (leftTreadZ < 0) drawTread(-1);
+            if (rightTreadZ < 0) drawTread(1);
+
+            // --- True 3D Compactor Cube (reference proportions: 23×22×19 squat cube + dark top rim) ---
+            const HW = 11.5;
+            const HD = 11.0;
+            const Y0 = -9.0;
+            const Y1 = 10.0;
+
+            // Helper to draw a vertical 3D quad face between two (x, z) corners
+            const drawQuad = (xA, zA, xB, zB, fill, stroke = "#78350f") => {
+              const sxA = pX(xA, zA);
+              const sxB = pX(xB, zB);
+              ctx.fillStyle = fill;
+              ctx.strokeStyle = stroke;
+              ctx.lineWidth = 1.0;
+              ctx.beginPath();
+              ctx.moveTo(sxA, Y0);
+              ctx.lineTo(sxB, Y0);
+              ctx.lineTo(sxB, Y1);
+              ctx.lineTo(sxA, Y1);
+              ctx.closePath();
+              ctx.fill();
+              ctx.stroke();
+              return [sxA, sxB];
+            };
+
+            // 1. Visible Side Face (+HW if sinWR > 0, -HW if sinWR < 0)
+            if (Math.abs(sinWR) > 0.06) {
+              const sSign = sinWR > 0 ? 1 : -1;
+              const [sa, sb] = drawQuad(sSign * HW, -HD, sSign * HW, HD, "#ca8a04");
+              const sMin = Math.min(sa, sb);
+              const sMax = Math.max(sa, sb);
+              if (sMax - sMin > 4) {
+                // Dark steel arm-slide rail near top of side face
+                ctx.fillStyle = "#44403c";
+                ctx.fillRect(sMin + 1, Y0 + 2.8, sMax - sMin - 2, 3.8);
+                ctx.fillStyle = "#a16207";
+                ctx.fillRect(sMin + (sMax - sMin) * 0.16, Y0 + 8, (sMax - sMin) * 0.68, 8.5);
+              }
+            }
+
+            // 2. Visible Front Face (cosWR < 0) or Back Face (cosWR >= 0)
+            if (cosWR < 0) {
+              const [fa, fb] = drawQuad(-HW, HD, HW, HD, "#eab308");
+              const fL = Math.min(fa, fb);
+              const fR = Math.max(fa, fb);
+              const fW = fR - fL;
+              if (fW > 3) {
+                // Dark steel overhanging top collar
+                ctx.fillStyle = "#44403c";
+                ctx.fillRect(fL - 0.5, Y0 - 1.2, fW + 1, 2.8);
+                // Top-center dark solar display & vent louvers
+                ctx.fillStyle = "#292524";
+                ctx.fillRect(fL + fW * 0.16, Y0 + 2.2, fW * 0.68, 6.2);
+                ctx.fillStyle = "#facc15";
+                ctx.fillRect(fL + fW * 0.52, Y0 + 3.6, fW * 0.25, 2.8);
+                ctx.fillStyle = "#ef4444";
+                ctx.beginPath();
+                ctx.arc(fL + fW * 0.72, Y0 + 7.2, Math.min(1.2, fW * 0.05), 0, Math.PI * 2);
+                ctx.fill();
+                // Lower front rust/WALL-E badge accent bar
+                ctx.fillStyle = "#292524";
+                ctx.fillRect(fL + fW * 0.22, Y1 - 4.5, fW * 0.38, 2.2);
+                ctx.fillStyle = "#dc2626";
+                ctx.fillRect(fL + fW * 0.64, Y1 - 4.5, fW * 0.14, 2.2);
+              }
+            } else {
+              const [ba, bb] = drawQuad(HW, -HD, -HW, -HD, "#ca8a04");
+              const bL = Math.min(ba, bb);
+              const bR = Math.max(ba, bb);
+              const bW = bR - bL;
+              if (bW > 3) {
+                ctx.fillStyle = "#44403c";
+                ctx.fillRect(bL - 0.5, Y0 - 1.2, bW + 1, 2.8);
+                ctx.fillStyle = "#44403c";
+                ctx.fillRect(bL + bW * 0.16, Y0 + 3.2, bW * 0.68, 11.5);
+                ctx.strokeStyle = "#78716c";
+                ctx.lineWidth = 0.9;
+                for (let vy = Y0 + 5.5; vy <= Y0 + 12.5; vy += 2.5) {
+                  ctx.beginPath();
+                  ctx.moveTo(bL + bW * 0.22, vy);
+                  ctx.lineTo(bR - bW * 0.22, vy);
+                  ctx.stroke();
+                }
+              }
+            }
+
+            // Closer tread draws on top of the cube side
+            if (leftTreadZ >= 0) drawTread(-1);
+            if (rightTreadZ >= 0) drawTread(1);
+
+            // Articulated rusty-ochre neck stalk (reference proportions)
+            const headLean = isHoverPause ? 0.08 : 0;
+            const neckTopX = pX(0, 3);
+            ctx.strokeStyle = "#b45309";
+            ctx.lineWidth = 4.2;
+            ctx.beginPath();
+            ctx.moveTo(0, Y0);
+            ctx.lineTo(neckTopX * 0.4, -13.5);
+            ctx.lineTo(neckTopX, -18.5);
+            ctx.stroke();
+            ctx.strokeStyle = "#78350f";
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+
+            // Large iconic rounded-trapezoid Pixar binocular eyes (~85% of cube width)
+            ctx.save();
+            ctx.translate(neckTopX, -21.5);
+            ctx.rotate(headLean);
+            const eyeTilt = isHoverPause ? 0.24 : -0.18;
+            const drawBinocEye = (side) => {
+              const bx = pX(side * 6.4, 2.5);
+              const bw = 11.6 * Math.max(0.42, Math.abs(cosWR));
+              const sideDepth = 3.6 * Math.abs(sinWR);
+              ctx.save();
+              ctx.translate(bx, 0);
+              ctx.rotate(side * eyeTilt * -cosWR);
+              if (sideDepth > 0.6) {
+                ctx.fillStyle = "#57534e";
+                ctx.beginPath();
+                ctx.roundRect(-bw * 0.5 - sinWR * 2.5, -4.8, bw + sideDepth, 9.2, 3.5);
+                ctx.fill();
+              }
+              ctx.fillStyle = cosWR < 0.2 ? "#d6d3d1" : "#64748b";
+              ctx.strokeStyle = "#44403c";
+              ctx.lineWidth = 1.1;
+              ctx.beginPath();
+              ctx.roundRect(-bw * 0.5, -5.0, bw, 9.4, [4.6, 4.6, 3.0, 3.0]);
+              ctx.fill();
+              ctx.stroke();
+              if (cosWR < 0.2) {
+                const lR = 3.2 * Math.max(0.45, Math.abs(cosWR));
+                ctx.fillStyle = "#0f172a";
+                ctx.beginPath();
+                ctx.ellipse(0.6 * Math.abs(cosWR), 0, lR, 3.2, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = "rgba(251, 191, 36, 0.35)";
+                ctx.beginPath();
+                ctx.ellipse(0.2 * Math.abs(cosWR), 0.5, lR * 0.58, 1.7, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = "#ffffff";
+                ctx.beginPath();
+                ctx.arc(1.2 * Math.abs(cosWR), -1.1, 1.0, 0, Math.PI * 2);
+                ctx.fill();
+              } else {
+                ctx.fillStyle = "#475569";
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 2.5 * Math.max(0.5, Math.abs(cosWR)), 2.5, 0, 0, Math.PI * 2);
+                ctx.fill();
+              }
+              ctx.restore();
+            };
+            // Depth-sort left & right binocular eyes
+            if (-sinWR * -1 < -sinWR * 1) {
+              drawBinocEye(-1);
+              drawBinocEye(1);
+            } else {
+              drawBinocEye(1);
+              drawBinocEye(-1);
+            }
+            ctx.restore();
+
+            if (frontVisible) drawExtinguisher();
+
+            ctx.restore();
+          };
+
+          // Depth-sort: draw the farther robot first and the closer robot on top
+          if (eDepth <= wDepth) {
+            drawEve();
+            drawWalle();
+          } else {
+            drawWalle();
+            drawEve();
+          }
           ctx.restore();
         }
 
