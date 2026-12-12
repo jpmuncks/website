@@ -4610,19 +4610,19 @@
             if (m.fastReset) {
               meteors.splice(i, 1);
             } else {
-              m.delayFrames -= 1;
+              m.delayFrames -= frameScale;
             }
             continue;
           }
 
-          m.age += m.fastReset ? 5 : 1;
+          m.age += (m.fastReset ? 5 : 1) * frameScale;
           if (m.age >= m.maxAge) {
             meteors.splice(i, 1);
             continue;
           }
 
-          m.x += m.vx;
-          m.y += m.vy;
+          m.x += m.vx * frameScale;
+          m.y += m.vy * frameScale;
           const alpha = Math.sin((m.age / m.maxAge) * Math.PI) * 0.9;
           const mag = Math.hypot(m.vx, m.vy) || 1;
           const tailX = m.x - (m.vx / mag) * m.length;
@@ -4663,9 +4663,9 @@
             const con = constellations[i];
             if (!meteorFinaleActive && now >= con.holdUntil) con.fading = true;
             if (!con.fading) {
-              con.opacity = Math.min(0.95, con.opacity + 0.08);
+              con.opacity = Math.min(0.95, con.opacity + 0.08 * frameScale);
             } else {
-              con.opacity -= con.fastReset ? 0.085 : 0.018;
+              con.opacity -= (con.fastReset ? 0.085 : 0.018) * frameScale;
               if (con.opacity <= 0.01) {
                 con.entry.constellation = null;
                 constellations.splice(i, 1);
@@ -4712,9 +4712,9 @@
           const now = performance.now();
           if (now >= sakuraForest.holdUntil) sakuraForest.fading = true;
           if (!sakuraForest.fading) {
-            sakuraForest.opacity = Math.min(0.95, sakuraForest.opacity + 0.035);
+            sakuraForest.opacity = Math.min(0.95, sakuraForest.opacity + 0.035 * frameScale);
           } else {
-            sakuraForest.opacity -= sakuraForest.fastReset ? 0.08 : 0.015;
+            sakuraForest.opacity -= (sakuraForest.fastReset ? 0.08 : 0.015) * frameScale;
             if (sakuraForest.opacity <= 0.01) {
               sakuraForest = null;
               releaseEffectClass("is-sakura");
@@ -4732,14 +4732,14 @@
         // Update & draw sakura petals
         for (let i = petals.length - 1; i >= 0; i--) {
           const p = petals[i];
-          p.age += p.fastReset ? 6 : 1;
+          p.age += (p.fastReset ? 6 : 1) * frameScale;
           if (p.age >= p.maxAge) {
             petals.splice(i, 1);
             continue;
           }
-          p.x += p.vx + Math.sin(p.age * 0.06 + p.swayPhase) * 0.35;
-          p.y += p.vy;
-          p.rotation += p.spin;
+          p.x += (p.vx + Math.sin(p.age * 0.06 + p.swayPhase) * 0.35) * frameScale;
+          p.y += p.vy * frameScale;
+          p.rotation += p.spin * frameScale;
           const alpha = Math.sin((p.age / p.maxAge) * Math.PI) * 0.88;
 
           ctx.save();
@@ -4756,13 +4756,13 @@
         // Update & draw ocean bubbles
         for (let i = bubbles.length - 1; i >= 0; i--) {
           const b = bubbles[i];
-          b.age += b.fastReset ? 6 : 1;
+          b.age += (b.fastReset ? 6 : 1) * frameScale;
           if (b.age >= b.maxAge) {
             bubbles.splice(i, 1);
             continue;
           }
-          b.x += Math.sin(b.age * 0.08 + b.wobblePhase) * 0.3;
-          b.y += b.vy;
+          b.x += Math.sin(b.age * 0.08 + b.wobblePhase) * 0.3 * frameScale;
+          b.y += b.vy * frameScale;
           const alpha = Math.sin((b.age / b.maxAge) * Math.PI) * 0.78;
 
           ctx.save();
@@ -4786,10 +4786,10 @@
         // Update & draw swimming fish
         for (let i = oceanFish.length - 1; i >= 0; i--) {
           const f = oceanFish[i];
-          f.age += 1;
+          f.age += frameScale;
 
           if (f.fastReset) {
-            f.opacity -= 0.08;
+            f.opacity -= 0.08 * frameScale;
             if (f.opacity <= 0.01) {
               oceanFish.splice(i, 1);
               continue;
@@ -4798,24 +4798,29 @@
 
           let drawAngle = 0;
           if (f.behavior === "across") {
-            f.x += f.vx;
-            f.y += Math.sin(f.age * 0.06 + f.phase) * 0.65;
+            f.x += f.vx * frameScale;
+            f.y += Math.sin(f.age * 0.06 + f.phase) * 0.65 * frameScale;
             if ((f.dir > 0 && f.x > width + 60) || (f.dir < 0 && f.x < -60)) {
               oceanFish.splice(i, 1);
               continue;
             }
           } else if (f.behavior === "peek") {
             if (f.subState === "in") {
-              f.x += f.vx;
-              f.y += Math.sin(f.age * 0.07 + f.phase) * 0.45;
+              f.x += f.vx * frameScale;
+              f.y += Math.sin(f.age * 0.07 + f.phase) * 0.45 * frameScale;
               if ((f.dir > 0 && f.x >= f.targetX) || (f.dir < 0 && f.x <= f.targetX)) {
                 f.subState = "look";
                 f.lookTimer = 0;
               }
             } else if (f.subState === "look") {
-              f.lookTimer += 1;
-              f.y += Math.sin(f.age * 0.08 + f.phase) * 0.35;
-              if (f.lookTimer === 14 || f.lookTimer === 28) {
+              f.lookTimer += frameScale;
+              f.y += Math.sin(f.age * 0.08 + f.phase) * 0.35 * frameScale;
+              if (!f.turned1 && f.lookTimer >= 14) {
+                f.turned1 = true;
+                f.dir *= -1;
+              }
+              if (!f.turned2 && f.lookTimer >= 28) {
+                f.turned2 = true;
                 f.dir *= -1;
               }
               if (f.lookTimer >= 40) {
@@ -4824,7 +4829,7 @@
                 f.vx = f.dir * 7.2;
               }
             } else {
-              f.x += f.vx;
+              f.x += f.vx * frameScale;
               if (f.x < -60 || f.x > width + 60) {
                 oceanFish.splice(i, 1);
                 continue;
@@ -4838,18 +4843,18 @@
                 f.subState = "loop";
               }
             } else if (f.subState === "loop") {
-              const step = 0.14 * f.baseDir;
+              const step = 0.14 * f.baseDir * frameScale;
               f.angle -= step;
               f.loopProgress += Math.abs(step);
-              f.x += Math.cos(f.angle) * f.speed;
-              f.y += Math.sin(f.angle) * f.speed;
+              f.x += Math.cos(f.angle) * f.speed * frameScale;
+              f.y += Math.sin(f.angle) * f.speed * frameScale;
               if (f.loopProgress >= Math.PI * 2) {
                 f.subState = "out";
                 f.angle = f.baseDir > 0 ? 0 : Math.PI;
               }
             } else {
-              f.x += Math.cos(f.angle) * f.speed;
-              f.y += Math.sin(f.angle) * f.speed;
+              f.x += Math.cos(f.angle) * f.speed * frameScale;
+              f.y += Math.sin(f.angle) * f.speed * frameScale;
               if (f.x < -60 || f.x > width + 60) {
                 oceanFish.splice(i, 1);
                 continue;
@@ -4931,9 +4936,9 @@
             oceanSand.fading = true;
           }
           if (!oceanSand.fading) {
-            oceanSand.opacity = Math.min(0.95, oceanSand.opacity + 0.04);
+            oceanSand.opacity = Math.min(0.95, oceanSand.opacity + 0.04 * frameScale);
           } else {
-            oceanSand.opacity -= oceanSand.fastReset ? 0.08 : 0.02;
+            oceanSand.opacity -= (oceanSand.fastReset ? 0.08 : 0.02) * frameScale;
             if (oceanSand.opacity <= 0.01) {
               oceanSand = null;
               if (!oceanCrab && oceanFish.length === 0) releaseEffectClass("is-ocean");
@@ -4984,11 +4989,11 @@
 
         // Update & draw little crab crabwalking across the sand surface
         if (oceanCrab) {
-          oceanCrab.age += 1;
-          oceanCrab.x += oceanCrab.vx;
+          oceanCrab.age += frameScale;
+          oceanCrab.x += oceanCrab.vx * frameScale;
           oceanCrab.y = sandYAt(oceanCrab.x) - 10;
           if (oceanCrab.fastReset) {
-            oceanCrab.opacity -= 0.08;
+            oceanCrab.opacity -= 0.08 * frameScale;
           }
           if (oceanCrab.opacity <= 0.01 || oceanCrab.x < -50 || oceanCrab.x > width + 50) {
             oceanCrab = null;
@@ -5001,7 +5006,7 @@
             ctx.globalAlpha = Math.max(0, oceanCrab.opacity);
 
             // Scuttling legs (3 per side)
-            ctx.strokeStyle = "#dc2626";
+            ctx.strokeStyle = "#2563eb";
             ctx.lineWidth = 2;
             ctx.lineCap = "round";
             for (const side of [-1, 1]) {
@@ -5019,26 +5024,26 @@
             // Claws
             for (const side of [-1, 1]) {
               const snap = Math.sin(oceanCrab.age * 0.18 + side) * 2.5;
-              ctx.strokeStyle = "#ef4444";
+              ctx.strokeStyle = "#3b82f6";
               ctx.lineWidth = 2.2;
               ctx.beginPath();
               ctx.moveTo(side * 9, -2);
               ctx.lineTo(side * 14, -8 - snap);
               ctx.stroke();
-              ctx.fillStyle = "#ef4444";
+              ctx.fillStyle = "#3b82f6";
               ctx.beginPath();
               ctx.arc(side * 14, -10 - snap, 3.6, 0.4, Math.PI * 1.85);
               ctx.fill();
             }
 
             // Shell
-            ctx.fillStyle = "#ef4444";
+            ctx.fillStyle = "#3b82f6";
             ctx.beginPath();
             ctx.ellipse(0, 0, 11, 7.5, 0, 0, Math.PI * 2);
             ctx.fill();
 
             // Eye stalks
-            ctx.strokeStyle = "#f87171";
+            ctx.strokeStyle = "#60a5fa";
             ctx.lineWidth = 1.6;
             for (const side of [-1, 1]) {
               ctx.beginPath();
@@ -5062,17 +5067,18 @@
         // Update & draw confetti explosion
         for (let i = confetti.length - 1; i >= 0; i--) {
           const cf = confetti[i];
-          cf.age += cf.fastReset ? 6 : 1;
+          cf.age += (cf.fastReset ? 6 : 1) * frameScale;
           if (cf.age >= cf.maxAge) {
             confetti.splice(i, 1);
             continue;
           }
-          cf.vx *= 0.985;
-          cf.vy = cf.vy * 0.985 + 0.14;
-          cf.x += cf.vx + Math.sin(cf.age * 0.1 + cf.flipPhase) * 0.35;
-          cf.y += cf.vy;
-          cf.rot += cf.spin;
-          cf.flipPhase += cf.flipSpeed;
+          const cfDrag = Math.pow(0.985, frameScale);
+          cf.vx *= cfDrag;
+          cf.vy = cf.vy * cfDrag + 0.14 * frameScale;
+          cf.x += (cf.vx + Math.sin(cf.age * 0.1 + cf.flipPhase) * 0.35) * frameScale;
+          cf.y += cf.vy * frameScale;
+          cf.rot += cf.spin * frameScale;
+          cf.flipPhase += cf.flipSpeed * frameScale;
 
           const lifeT = cf.age / cf.maxAge;
           const alpha = lifeT > 0.7 ? Math.max(0, 1 - (lifeT - 0.7) / 0.3) : 1;
@@ -5092,7 +5098,7 @@
         if (chairFusion) {
           const cf = chairFusion;
           const { cx, cy, r } = getChairCircle();
-          const step = cf.fastReset ? 6 : 1;
+          const step = (cf.fastReset ? 6 : 1) * frameScale;
           cf.age += step;
           cf.totalAge += step;
 
@@ -5101,14 +5107,14 @@
             const posBlend = spT * spT * spT * (spT * (spT * 6 - 15) + 10);
             const radT = Math.min(1, cf.totalAge / cf.radBlendFrames);
             const radBlend = radT * radT * radT * (radT * (radT * 6 - 15) + 10);
-            cf.spinAngle += cf.omega;
+            cf.spinAngle += cf.omega * frameScale;
 
             for (const cl of chairLetters) {
               // C1-continuous velocity match from each letter's exact pre-trigger omega0 & vRad0
-              cl.fOmega += (cf.omega - cl.fOmega) * 0.08;
-              cl.freeTheta += cl.fOmega;
-              cl.fVRad *= 0.92;
-              cl.freeRad += cl.fVRad;
+              cl.fOmega += (cf.omega - cl.fOmega) * (1 - Math.pow(1 - 0.08, frameScale));
+              cl.freeTheta += cl.fOmega * frameScale;
+              cl.fVRad *= Math.pow(0.92, frameScale);
+              cl.freeRad += cl.fVRad * frameScale;
 
               const targetTheta = cl.fTheta + cl.fDelta + cf.spinAngle;
               const theta = cl.freeTheta * (1 - posBlend) + targetTheta * posBlend;
@@ -5116,7 +5122,7 @@
               const x = cx + Math.cos(theta) * rad;
               const y = cy + Math.sin(theta) * rad;
 
-              cl.fDotMix += (1 - cl.fDotMix) * 0.14;
+              cl.fDotMix += (1 - cl.fDotMix) * (1 - Math.pow(1 - 0.14, frameScale));
               const letterScale = Math.max(0.15, 1 - 0.85 * cl.fDotMix);
               const letterAlpha = Math.max(0, 1 - Math.pow(cl.fDotMix, 1.6));
               cl.entry.el.style.transform = `translate3d(${(x - cl.homeX).toFixed(2)}px, ${(y - cl.homeY).toFixed(2)}px, 0) scale(${letterScale.toFixed(3)})`;
@@ -5139,15 +5145,15 @@
 
             // Slower inward collapse with steeper, higher-end-speed chaotic acceleration
             cf.omega = 0.064 + 1.05 * Math.pow(t, 2.8);
-            cf.spinAngle += cf.omega;
+            cf.spinAngle += cf.omega * frameScale;
             const targetRad = Math.max(4, r * Math.pow(1 - t, 1.25));
             const chaosEnv = Math.pow(t, 2.1);
 
             for (let idx = 0; idx < chairLetters.length; idx++) {
               const cl = chairLetters[idx];
               if (posBlend < 1) {
-                cl.fOmega += (cf.omega - cl.fOmega) * 0.1;
-                cl.freeTheta += cl.fOmega;
+                cl.fOmega += (cf.omega - cl.fOmega) * (1 - Math.pow(1 - 0.1, frameScale));
+                cl.freeTheta += cl.fOmega * frameScale;
               }
               const baseTheta = cl.fTheta + cl.fDelta + cf.spinAngle;
               const smoothTheta = posBlend < 1 ? cl.freeTheta * (1 - posBlend) + baseTheta * posBlend : baseTheta;
@@ -5220,9 +5226,9 @@
           } else {
             // Explode phase: expanding shockwave, nuclear flash, and clean letter restoration
             const t = Math.min(1, cf.age / cf.explodeFrames);
-            cf.flashAlpha *= cf.fastReset ? 0.72 : 0.89;
-            cf.shockRadius += cf.fastReset ? 18 : 11.5;
-            cf.shockAlpha *= cf.fastReset ? 0.78 : 0.92;
+            cf.flashAlpha *= Math.pow(cf.fastReset ? 0.72 : 0.89, frameScale);
+            cf.shockRadius += (cf.fastReset ? 18 : 11.5) * frameScale;
+            cf.shockAlpha *= Math.pow(cf.fastReset ? 0.78 : 0.92, frameScale);
 
             if (cf.flashAlpha > 0.01) {
               const flashR = 95 + (1 - cf.flashAlpha) * 200;
@@ -5274,7 +5280,7 @@
           const { cx, cy, r } = getChairCircle();
           for (let i = chairLetters.length - 1; i >= 0; i--) {
             const cl = chairLetters[i];
-            cl.age += cl.fastReset ? 6 : 1;
+            cl.age += (cl.fastReset ? 6 : 1) * frameScale;
             const u = Math.min(1, cl.age / cl.totalFrames);
             const { theta, rad } = getChairPolar(cl, r);
 
@@ -5317,15 +5323,16 @@
         // Update & draw fusion explosion plasma particles
         for (let i = fusionParticles.length - 1; i >= 0; i--) {
           const fp = fusionParticles[i];
-          fp.age += fp.fastReset ? 5 : 1;
+          fp.age += (fp.fastReset ? 5 : 1) * frameScale;
           if (fp.age >= fp.maxAge) {
             fusionParticles.splice(i, 1);
             continue;
           }
-          fp.vx *= 0.955;
-          fp.vy *= 0.955;
-          fp.x += fp.vx;
-          fp.y += fp.vy;
+          const fpDrag = Math.pow(0.955, frameScale);
+          fp.vx *= fpDrag;
+          fp.vy *= fpDrag;
+          fp.x += fp.vx * frameScale;
+          fp.y += fp.vy * frameScale;
           const alpha = Math.max(0, 1 - fp.age / fp.maxAge);
           const rad = fp.size * (0.5 + 0.5 * alpha);
           ctx.save();
@@ -5357,10 +5364,10 @@
               cc.fading = true;
             }
             if (!cc.fading) {
-              cc.opacity = Math.min(1, cc.opacity + 0.16);
+              cc.opacity = Math.min(1, cc.opacity + 0.16 * frameScale);
               if (cc.entry.el.style.opacity !== "") cc.entry.el.style.opacity = "";
             } else {
-              cc.opacity -= cc.fastReset ? 0.14 : 0.055;
+              cc.opacity -= (cc.fastReset ? 0.14 : 0.055) * frameScale;
               if (cc.opacity <= 0.02) {
                 cc.entry.el.style.opacity = "";
                 cc.entry.el.classList.remove("is-clock");
@@ -5434,14 +5441,14 @@
         if (clockScene) {
           const cs = clockScene;
           const now = performance.now();
-          cs.age += cs.fastReset ? 4 : 1;
+          cs.age += (cs.fastReset ? 4 : 1) * frameScale;
           if (cs.age >= 315 || now >= cs.holdUntil) {
             cs.fading = true;
           }
           if (!cs.fading) {
-            cs.opacity = Math.min(0.98, cs.opacity + 0.06);
+            cs.opacity = Math.min(0.98, cs.opacity + 0.06 * frameScale);
           } else {
-            cs.opacity -= cs.fastReset ? 0.09 : 0.03;
+            cs.opacity -= (cs.fastReset ? 0.09 : 0.03) * frameScale;
             if (cs.opacity <= 0.01) {
               clockScene = null;
             }
@@ -5887,9 +5894,9 @@
             const ic = iceChars[i];
             if (now >= ic.holdUntil) ic.fading = true;
             if (!ic.fading) {
-              ic.opacity = Math.min(1, ic.opacity + 0.12);
+              ic.opacity = Math.min(1, ic.opacity + 0.12 * frameScale);
             } else {
-              ic.opacity -= ic.fastReset ? 0.14 : 0.045;
+              ic.opacity -= (ic.fastReset ? 0.14 : 0.045) * frameScale;
               if (ic.opacity <= 0.02) {
                 iceChars.splice(i, 1);
                 continue;
@@ -5934,14 +5941,14 @@
 
         for (let i = iceFlakes.length - 1; i >= 0; i--) {
           const fl = iceFlakes[i];
-          fl.age += fl.fastReset ? 5 : 1;
+          fl.age += (fl.fastReset ? 5 : 1) * frameScale;
           if (fl.age >= fl.maxAge) {
             iceFlakes.splice(i, 1);
             continue;
           }
-          fl.x += fl.vx + Math.sin(fl.age * 0.08) * 0.25;
-          fl.y += fl.vy;
-          fl.rot += fl.spin;
+          fl.x += (fl.vx + Math.sin(fl.age * 0.08) * 0.25) * frameScale;
+          fl.y += fl.vy * frameScale;
+          fl.rot += fl.spin * frameScale;
           const alpha = fl.age / fl.maxAge > 0.65 ? Math.max(0, 1 - (fl.age / fl.maxAge - 0.65) / 0.35) : 0.85;
 
           ctx.save();
@@ -5969,9 +5976,9 @@
             is.fading = true;
           }
           if (!is.fading) {
-            is.opacity = Math.min(0.98, is.opacity + 0.06);
+            is.opacity = Math.min(0.98, is.opacity + 0.06 * frameScale);
           } else {
-            is.opacity -= is.fastReset ? 0.09 : 0.03;
+            is.opacity -= (is.fastReset ? 0.09 : 0.03) * frameScale;
             if (is.opacity <= 0.01) {
               iceScene = null;
               releaseEffectClass("is-ice");
@@ -6030,8 +6037,8 @@
 
           // --- Step & Draw Happy Spinning Polar Bear Sitting on Its Butt ---
           if (!is.exited) {
-            is.x += is.vx;
-            is.yaw += is.omega;
+            is.x += is.vx * frameScale;
+            is.yaw += is.omega * frameScale;
             if (is.x > width + 55) {
               is.exited = true;
             }
@@ -6273,10 +6280,10 @@
           // Ice shavings spray particles
           for (let i = is.sprays.length - 1; i >= 0; i--) {
             const sp = is.sprays[i];
-            sp.vy += 0.12;
-            sp.x += sp.vx;
-            sp.y += sp.vy;
-            sp.alpha -= 0.032;
+            sp.vy += 0.12 * frameScale;
+            sp.x += sp.vx * frameScale;
+            sp.y += sp.vy * frameScale;
+            sp.alpha -= 0.032 * frameScale;
             if (sp.alpha <= 0.02) {
               is.sprays.splice(i, 1);
               continue;
@@ -6293,13 +6300,13 @@
         // Update & draw WALL-E & EVE letter motes
         for (let i = walleMotes.length - 1; i >= 0; i--) {
           const wm = walleMotes[i];
-          wm.age += wm.fastReset ? 5 : 1;
+          wm.age += (wm.fastReset ? 5 : 1) * frameScale;
           if (wm.age >= wm.maxAge) {
             walleMotes.splice(i, 1);
             continue;
           }
-          wm.x += wm.vx;
-          wm.y += wm.vy;
+          wm.x += wm.vx * frameScale;
+          wm.y += wm.vy * frameScale;
           const alpha = Math.max(0, 1 - wm.age / wm.maxAge);
           ctx.save();
           ctx.globalAlpha = alpha;
@@ -7081,7 +7088,7 @@
         // Update & draw letter-balloons (inflate the letter itself -> release & zip around)
         for (let i = balloons.length - 1; i >= 0; i--) {
           const bl = balloons[i];
-          bl.age += bl.fastReset ? 6 : 1;
+          bl.age += (bl.fastReset ? 6 : 1) * frameScale;
 
           if (bl.phase === "inflate") {
             const t = Math.min(1, bl.age / bl.inflateFrames);
@@ -7106,13 +7113,13 @@
 
             // Rapid erratic turning like an untied released balloon zipping around
             bl.angle +=
-              bl.spinSign * (0.18 + 0.16 * Math.sin(bl.age * 0.34 + bl.wobbleSeed)) +
-              Math.cos(bl.age * 0.21 + bl.wobbleSeed) * 0.14;
+              (bl.spinSign * (0.18 + 0.16 * Math.sin(bl.age * 0.34 + bl.wobbleSeed)) +
+                Math.cos(bl.age * 0.21 + bl.wobbleSeed) * 0.14) * frameScale;
             const speed = 10.5 - flyT * 4.5;
             bl.vx = Math.cos(bl.angle) * speed;
             bl.vy = Math.sin(bl.angle) * speed;
-            bl.x += bl.vx;
-            bl.y += bl.vy;
+            bl.x += bl.vx * frameScale;
+            bl.y += bl.vy * frameScale;
 
             // Bounce softly off screen edges
             if (bl.x < 24 || bl.x > width - 24) bl.angle = Math.PI - bl.angle;
@@ -7172,9 +7179,9 @@
           const now = performance.now();
           for (let i = candleBurns.length - 1; i >= 0; i--) {
             const cb = candleBurns[i];
-            cb.progress += cb.fastReset
+            cb.progress += (cb.fastReset
               ? 0.1
-              : (cb.endPct - 0.05) / cb.durationFrames;
+              : (cb.endPct - 0.05) / cb.durationFrames) * frameScale;
 
             if (cb.progress >= cb.endPct || cb.fastReset) {
               cb.entry.candleBurning = false;
@@ -7259,14 +7266,14 @@
         // Update & draw 2nd-stage rocket test stand, melting flame duct, horizontal exhaust, & explosion
         if (rocketStand) {
           const rs = rocketStand;
-          rs.frame += 1;
+          rs.frame += frameScale;
 
           if (rs.fading) {
-            rs.opacity -= rs.fastReset ? 0.1 : 0.03;
+            rs.opacity -= (rs.fastReset ? 0.1 : 0.03) * frameScale;
             if (rs.opacity <= 0.01) rocketStand = null;
           } else {
             if (rs.phase === "popup") {
-              rs.opacity = Math.min(1, rs.opacity + 0.09);
+              rs.opacity = Math.min(1, rs.opacity + 0.09 * frameScale);
               if (rs.frame >= 18) {
                 rs.phase = "firing";
                 rs.frame = 0;
@@ -7367,11 +7374,11 @@
             // Update & draw horizontal diverted exhaust smoke clouds
             for (let i = rs.smokePlumes.length - 1; i >= 0; i--) {
               const p = rs.smokePlumes[i];
-              p.age += 1;
-              p.x += p.vx;
-              p.y += p.vy - p.age * 0.015;
-              p.vx *= 0.975;
-              p.r += p.grow;
+              p.age += frameScale;
+              p.x += p.vx * frameScale;
+              p.y += (p.vy - p.age * 0.015) * frameScale;
+              p.vx *= Math.pow(0.975, frameScale);
+              p.r += p.grow * frameScale;
               const life = 1 - p.age / p.maxAge;
               if (life <= 0) {
                 rs.smokePlumes.splice(i, 1);
@@ -7665,9 +7672,9 @@
               const sp = rs.sparks[i];
               sp.vy += 0.14;
               sp.x += sp.vx;
-              sp.y += sp.vy;
-              sp.vx *= 0.97;
-              sp.alpha -= 0.022;
+              sp.y += sp.vy * frameScale;
+              sp.vx *= Math.pow(0.97, frameScale);
+              sp.alpha -= 0.022 * frameScale;
               if (sp.alpha <= 0.02) {
                 rs.sparks.splice(i, 1);
                 continue;
@@ -7683,11 +7690,11 @@
 
             for (let i = rs.debris.length - 1; i >= 0; i--) {
               const db = rs.debris[i];
-              db.vy += 0.16;
-              db.x += db.vx;
-              db.y += db.vy;
-              db.rot += db.vrot;
-              db.alpha -= 0.018;
+              db.vy += 0.16 * frameScale;
+              db.x += db.vx * frameScale;
+              db.y += db.vy * frameScale;
+              db.rot += db.vrot * frameScale;
+              db.alpha -= 0.018 * frameScale;
               if (db.alpha <= 0.02) {
                 rs.debris.splice(i, 1);
                 continue;
@@ -7712,9 +7719,9 @@
             jungleScene.fading = true;
           }
           if (!jungleScene.fading) {
-            jungleScene.opacity = Math.min(0.96, jungleScene.opacity + 0.05);
+            jungleScene.opacity = Math.min(0.96, jungleScene.opacity + 0.05 * frameScale);
           } else {
-            jungleScene.opacity -= jungleScene.fastReset ? 0.085 : 0.025;
+            jungleScene.opacity -= (jungleScene.fastReset ? 0.085 : 0.025) * frameScale;
             if (jungleScene.opacity <= 0.01) {
               jungleScene = null;
               releaseEffectClass("is-bananas");
@@ -7726,86 +7733,93 @@
           ctx.save();
           ctx.globalAlpha = jungleScene.opacity;
 
-          // Step pendulum physics for all vines + monkey (fixed per-frame with smooth pose blending)
+          // Sub-stepped pendulum physics for all vines + monkey (frame-rate independent)
+          const subSteps = Math.max(1, Math.ceil(frameScale));
+          const dt = frameScale / subSteps;
           const mk = jungleScene.monkey;
           if (mk.bodyAngle === undefined) mk.bodyAngle = 0;
           if (mk.airBlend === undefined) mk.airBlend = 0;
 
-          for (let vIdx = 0; vIdx < jungleScene.vines.length; vIdx++) {
-            const v = jungleScene.vines[vIdx];
-            const alpha = -(0.32 / Math.max(90, v.len)) * Math.sin(v.theta) - 0.018 * v.omega;
-            v.omega += alpha;
-            v.theta += v.omega;
-          }
-          if (!mk.exited) {
-            if (mk.mode === "swing") {
-              const v = jungleScene.vines[mk.vineIdx];
-              if (v.theta < 0.22 && v.omega >= -0.002) v.omega += 0.00065;
-              const tipX = v.x + Math.sin(v.theta) * v.len;
-              const tipY = Math.cos(v.theta) * v.len;
-              const targetBodyAngle = -v.theta * 0.85;
-              mk.bodyAngle += (targetBodyAngle - mk.bodyAngle) * 0.22;
-              mk.airBlend += (0 - mk.airBlend) * 0.26;
-              mk.grabOffX = (mk.grabOffX || 0) * 0.84;
-              mk.grabOffY = (mk.grabOffY || 0) * 0.84;
-              mk.x = tipX - 18 * Math.sin(mk.bodyAngle) + mk.grabOffX;
-              mk.y = tipY + 18 * Math.cos(mk.bodyAngle) + mk.grabOffY;
+          for (let s = 0; s < subSteps; s++) {
+            for (let vIdx = 0; vIdx < jungleScene.vines.length; vIdx++) {
+              const v = jungleScene.vines[vIdx];
+              const alpha = -(0.32 / Math.max(90, v.len)) * Math.sin(v.theta) - 0.018 * v.omega;
+              v.omega += alpha * dt;
+              v.theta += v.omega * dt;
+            }
+            if (!mk.exited) {
+              const angleFollow = 1 - Math.pow(1 - 0.22, dt);
+              const poseFollow = 1 - Math.pow(1 - 0.26, dt);
+              if (mk.mode === "swing") {
+                const v = jungleScene.vines[mk.vineIdx];
+                if (v.theta < 0.22 && v.omega >= -0.002) v.omega += 0.00065 * dt;
+                const tipX = v.x + Math.sin(v.theta) * v.len;
+                const tipY = Math.cos(v.theta) * v.len;
+                const targetBodyAngle = -v.theta * 0.85;
+                mk.bodyAngle += (targetBodyAngle - mk.bodyAngle) * angleFollow;
+                mk.airBlend += (0 - mk.airBlend) * poseFollow;
+                const grabDecay = Math.pow(0.84, dt);
+                mk.grabOffX = (mk.grabOffX || 0) * grabDecay;
+                mk.grabOffY = (mk.grabOffY || 0) * grabDecay;
+                mk.x = tipX - 18 * Math.sin(mk.bodyAngle) + mk.grabOffX;
+                mk.y = tipY + 18 * Math.cos(mk.bodyAngle) + mk.grabOffY;
 
-              if (v.theta > 0.30 && v.omega > 0.006) {
+                if (v.theta > 0.30 && v.omega > 0.006) {
+                  const nextIdx = mk.vineIdx + 1;
+                  const tangentVx = Math.max(2.6, Math.cos(v.theta) * v.omega * v.len);
+                  if (nextIdx < jungleScene.vines.length) {
+                    const nv = jungleScene.vines[nextIdx];
+                    const catchTheta = -0.22;
+                    const catchAngle = -catchTheta * 0.85;
+                    const targetX = nv.x + Math.sin(catchTheta) * nv.len - 18 * Math.sin(catchAngle);
+                    const targetY = Math.cos(catchTheta) * nv.len + 18 * Math.cos(catchAngle);
+                    const dx = Math.max(40, targetX - mk.x);
+                    const dy = targetY - mk.y;
+                    const g = 0.14;
+                    const frames = Math.max(20, Math.min(48, dx / Math.min(4.4, Math.max(3.1, tangentVx * 1.1))));
+                    mk.vx = dx / frames;
+                    mk.vy = (dy - 0.5 * g * frames * frames) / frames;
+                  } else {
+                    const tangentSpeed = v.omega * v.len * 1.35;
+                    mk.vx = Math.min(5.2, Math.max(3.6, Math.cos(v.theta) * tangentSpeed));
+                    mk.vy = -Math.sin(v.theta) * tangentSpeed - 2.2;
+                  }
+                  mk.mode = "air";
+                }
+              } else {
+                mk.vy += 0.14 * dt;
+                mk.x += mk.vx * dt;
+                mk.y += mk.vy * dt;
+                const targetBodyAngle = Math.atan2(mk.vy, mk.vx) * 0.32;
+                mk.bodyAngle += (targetBodyAngle - mk.bodyAngle) * angleFollow;
+                mk.airBlend += (1 - mk.airBlend) * poseFollow;
+                const handX = mk.x + 18 * Math.sin(mk.bodyAngle);
+                const handY = mk.y - 18 * Math.cos(mk.bodyAngle);
                 const nextIdx = mk.vineIdx + 1;
-                const tangentVx = Math.max(2.6, Math.cos(v.theta) * v.omega * v.len);
                 if (nextIdx < jungleScene.vines.length) {
                   const nv = jungleScene.vines[nextIdx];
-                  const catchTheta = -0.22;
-                  const catchAngle = -catchTheta * 0.85;
-                  const targetX = nv.x + Math.sin(catchTheta) * nv.len - 18 * Math.sin(catchAngle);
-                  const targetY = Math.cos(catchTheta) * nv.len + 18 * Math.cos(catchAngle);
-                  const dx = Math.max(40, targetX - mk.x);
-                  const dy = targetY - mk.y;
-                  const g = 0.14;
-                  const frames = Math.max(20, Math.min(48, dx / Math.min(4.4, Math.max(3.1, tangentVx * 1.1))));
-                  mk.vx = dx / frames;
-                  mk.vy = (dy - 0.5 * g * frames * frames) / frames;
-                } else {
-                  const tangentSpeed = v.omega * v.len * 1.35;
-                  mk.vx = Math.min(5.2, Math.max(3.6, Math.cos(v.theta) * tangentSpeed));
-                  mk.vy = -Math.sin(v.theta) * tangentSpeed - 2.2;
+                  const nextTipX = nv.x + Math.sin(nv.theta) * nv.len;
+                  const nextTipY = Math.cos(nv.theta) * nv.len;
+                  if (
+                    handX >= nextTipX - 24 &&
+                    mk.vy > -0.8 &&
+                    (Math.hypot(handX - nextTipX, handY - nextTipY) < 30 || handX >= nextTipX - 4)
+                  ) {
+                    mk.vineIdx = nextIdx;
+                    mk.mode = "swing";
+                    nv.theta = Math.atan2(handX - nv.x, Math.max(40, handY));
+                    const tangentOmega =
+                      (mk.vx * Math.cos(nv.theta) - mk.vy * Math.sin(nv.theta)) / Math.max(80, nv.len);
+                    nv.omega = Math.min(0.028, Math.max(0.012, tangentOmega));
+                    const newTipX = nv.x + Math.sin(nv.theta) * nv.len;
+                    const newTipY = Math.cos(nv.theta) * nv.len;
+                    const newAngle = -nv.theta * 0.85;
+                    mk.grabOffX = mk.x - (newTipX - 18 * Math.sin(newAngle));
+                    mk.grabOffY = mk.y - (newTipY + 18 * Math.cos(newAngle));
+                  }
+                } else if (mk.x > width + 55 || mk.y > height + 55) {
+                  mk.exited = true;
                 }
-                mk.mode = "air";
-              }
-            } else {
-              mk.vy += 0.14;
-              mk.x += mk.vx;
-              mk.y += mk.vy;
-              const targetBodyAngle = Math.atan2(mk.vy, mk.vx) * 0.32;
-              mk.bodyAngle += (targetBodyAngle - mk.bodyAngle) * 0.22;
-              mk.airBlend += (1 - mk.airBlend) * 0.26;
-              const handX = mk.x + 18 * Math.sin(mk.bodyAngle);
-              const handY = mk.y - 18 * Math.cos(mk.bodyAngle);
-              const nextIdx = mk.vineIdx + 1;
-              if (nextIdx < jungleScene.vines.length) {
-                const nv = jungleScene.vines[nextIdx];
-                const nextTipX = nv.x + Math.sin(nv.theta) * nv.len;
-                const nextTipY = Math.cos(nv.theta) * nv.len;
-                if (
-                  handX >= nextTipX - 24 &&
-                  mk.vy > -0.8 &&
-                  (Math.hypot(handX - nextTipX, handY - nextTipY) < 30 || handX >= nextTipX - 4)
-                ) {
-                  mk.vineIdx = nextIdx;
-                  mk.mode = "swing";
-                  nv.theta = Math.atan2(handX - nv.x, Math.max(40, handY));
-                  const tangentOmega =
-                    (mk.vx * Math.cos(nv.theta) - mk.vy * Math.sin(nv.theta)) / Math.max(80, nv.len);
-                  nv.omega = Math.min(0.028, Math.max(0.012, tangentOmega));
-                  const newTipX = nv.x + Math.sin(nv.theta) * nv.len;
-                  const newTipY = Math.cos(nv.theta) * nv.len;
-                  const newAngle = -nv.theta * 0.85;
-                  mk.grabOffX = mk.x - (newTipX - 18 * Math.sin(newAngle));
-                  mk.grabOffY = mk.y - (newTipY + 18 * Math.cos(newAngle));
-                }
-              } else if (mk.x > width + 55 || mk.y > height + 55) {
-                mk.exited = true;
               }
             }
           }
@@ -7943,9 +7957,9 @@
             const bs = bananaStems[i];
             if (now >= bs.holdUntil) bs.fading = true;
             if (!bs.fading) {
-              bs.opacity = Math.min(1, bs.opacity + 0.14);
+              bs.opacity = Math.min(1, bs.opacity + 0.14 * frameScale);
             } else {
-              bs.opacity -= bs.fastReset ? 0.1 : 0.03;
+              bs.opacity -= (bs.fastReset ? 0.1 : 0.03) * frameScale;
               if (bs.opacity <= 0.01) {
                 bs.entry.bananaStem = null;
                 bananaStems.splice(i, 1);
@@ -7981,9 +7995,9 @@
             const sw = spiderWebs[i];
             if (now >= sw.holdUntil) sw.fading = true;
             if (!sw.fading) {
-              sw.opacity = Math.min(0.88, sw.opacity + 0.12);
+              sw.opacity = Math.min(0.88, sw.opacity + 0.12 * frameScale);
             } else {
-              sw.opacity -= sw.fastReset ? 0.1 : 0.025;
+              sw.opacity -= (sw.fastReset ? 0.1 : 0.025) * frameScale;
               if (sw.opacity <= 0.01) {
                 sw.entry.spiderWeb = null;
                 spiderWebs.splice(i, 1);
@@ -8043,9 +8057,9 @@
             spidermanScene.fading = true;
           }
           if (!spidermanScene.fading) {
-            spidermanScene.opacity = Math.min(0.98, spidermanScene.opacity + 0.08);
+            spidermanScene.opacity = Math.min(0.98, spidermanScene.opacity + 0.08 * frameScale);
           } else {
-            spidermanScene.opacity -= spidermanScene.fastReset ? 0.09 : 0.03;
+            spidermanScene.opacity -= (spidermanScene.fastReset ? 0.09 : 0.03) * frameScale;
             if (spidermanScene.opacity <= 0.01) {
               spidermanScene = null;
               releaseEffectClass("is-spiderman");
@@ -8066,10 +8080,10 @@
           // Fade out released web-lines drifting & drooping behind
           for (let i = sm.oldWebs.length - 1; i >= 0; i--) {
             const ow = sm.oldWebs[i];
-            ow.vy = (ow.vy || 0) + 0.14;
-            ow.ty += ow.vy;
-            ow.tx += ow.vx || -0.4;
-            ow.opacity -= 0.045;
+            ow.vy = (ow.vy || 0) + 0.14 * frameScale;
+            ow.ty += ow.vy * frameScale;
+            ow.tx += (ow.vx || -0.4) * frameScale;
+            ow.opacity -= 0.045 * frameScale;
             if (ow.opacity <= 0.02) {
               sm.oldWebs.splice(i, 1);
               continue;
@@ -8090,113 +8104,126 @@
           const ARM_REACH = 24;
 
           if (!sm.exited) {
-            if (sm.mode === "swing") {
-              const anchorX = sm.anchors[sm.anchorIdx];
-              const alpha = -(0.46 / Math.max(90, sm.len)) * Math.sin(sm.theta) - 0.010 * sm.omega;
-              sm.omega += alpha;
-              if (sm.theta < 0.28 && sm.omega >= -0.002) sm.omega += 0.00078;
-              sm.theta += sm.omega;
+            const smSubSteps = Math.max(1, Math.ceil(frameScale));
+            const smDt = frameScale / smSubSteps;
+            for (let s = 0; s < smSubSteps; s++) {
+              if (sm.mode === "swing") {
+                const anchorX = sm.anchors[sm.anchorIdx];
+                const alpha = -(0.46 / Math.max(90, sm.len)) * Math.sin(sm.theta) - 0.010 * sm.omega;
+                sm.omega += alpha * smDt;
+                if (sm.theta < 0.28 && sm.omega >= -0.002) sm.omega += 0.00078 * smDt;
+                sm.theta += sm.omega * smDt;
 
-              const tipX = anchorX + Math.sin(sm.theta) * sm.len;
-              const tipY = Math.cos(sm.theta) * sm.len;
-              // Lean forward smoothly along the swing arc
-              const targetAngle = 0.28 - sm.theta * 0.92;
-              sm.bodyAngle += (targetAngle - sm.bodyAngle) * 0.22;
-              sm.grabOffX *= 0.78;
-              sm.grabOffY *= 0.78;
-              // Position Spider-Man's torso relative to the gripping hand at (tipX, tipY)
-              sm.x = tipX + Math.sin(sm.theta) * 4 + sm.grabOffX;
-              sm.y = tipY + ARM_REACH + sm.grabOffY;
-              gripWorld = { x: tipX, y: tipY };
+                const tipX = anchorX + Math.sin(sm.theta) * sm.len;
+                const tipY = Math.cos(sm.theta) * sm.len;
+                const targetAngle = 0.28 - sm.theta * 0.92;
+                sm.bodyAngle += (targetAngle - sm.bodyAngle) * (1 - Math.pow(1 - 0.22, smDt));
+                const grabDecay = Math.pow(0.78, smDt);
+                sm.grabOffX *= grabDecay;
+                sm.grabOffY *= grabDecay;
+                sm.x = tipX + Math.sin(sm.theta) * 4 + sm.grabOffX;
+                sm.y = tipY + ARM_REACH + sm.grabOffY;
 
-              // Draw taut silk web-line from ceiling anchor to Spider-Man's gripping hand
-              ctx.strokeStyle = "rgba(248, 250, 252, 0.92)";
-              ctx.lineWidth = 1.7;
-              ctx.beginPath();
-              ctx.moveTo(anchorX, 0);
-              ctx.lineTo(tipX, tipY);
-              ctx.stroke();
+                if (sm.theta > 0.36 && sm.omega > 0.008) {
+                  const tangentSpeed = sm.omega * sm.len;
+                  sm.oldWebs.push({
+                    ax: anchorX,
+                    tx: tipX,
+                    ty: tipY,
+                    vx: Math.cos(sm.theta) * tangentSpeed * 0.25,
+                    vy: -Math.sin(sm.theta) * tangentSpeed * 0.25,
+                    opacity: 0.78,
+                  });
+                  const nextIdx = sm.anchorIdx + 1;
+                  if (nextIdx < sm.anchors.length) {
+                    const nextAnchorX = sm.anchors[nextIdx];
+                    const anchorSpan = sm.anchors[nextIdx] - sm.anchors[sm.anchorIdx];
+                    const nextLen = Math.min(height * 0.27, anchorSpan * 0.76, 225);
+                    const targetTheta = -0.48;
+                    const targetTipX = nextAnchorX + Math.sin(targetTheta) * nextLen;
+                    const targetTipY = Math.cos(targetTheta) * nextLen;
+                    const targetX = targetTipX + Math.sin(targetTheta) * 4;
+                    const targetY = targetTipY + ARM_REACH;
+                    const dx = Math.max(45, targetX - sm.x);
+                    const dy = targetY - sm.y;
+                    const g = 0.14;
+                    const frames = Math.max(18, Math.min(34, Math.round(dx / 5.2)));
+                    sm.vx = dx / frames;
+                    sm.vy = (dy - 0.5 * g * frames * frames) / frames;
+                    sm.airFrame = 0;
+                    sm.airFrames = frames;
+                    sm.webShootStart = Math.max(4, Math.floor(frames * 0.28));
+                    sm.webShootFrames = Math.max(6, frames - sm.webShootStart);
+                  } else {
+                    sm.vx = Math.min(6.6, Math.max(4.6, Math.cos(sm.theta) * tangentSpeed * 1.35));
+                    sm.vy = -Math.sin(sm.theta) * tangentSpeed * 1.35 - 2.6;
+                    sm.airFrame = 0;
+                    sm.airFrames = 999;
+                  }
+                  sm.mode = "air";
+                }
+              } else {
+                sm.vy += 0.14 * smDt;
+                sm.x += sm.vx * smDt;
+                sm.y += sm.vy * smDt;
+                sm.airFrame += smDt;
+                const targetAirAngle = Math.atan2(sm.vy, sm.vx) * 0.42 + 0.18;
+                sm.bodyAngle += (targetAirAngle - sm.bodyAngle) * (1 - Math.pow(1 - 0.22, smDt));
 
-              // Release on forward upswing peak and deploy next web-line mid-air
-              if (sm.theta > 0.36 && sm.omega > 0.008) {
-                const tangentSpeed = sm.omega * sm.len;
-                sm.oldWebs.push({
-                  ax: anchorX,
-                  tx: tipX,
-                  ty: tipY,
-                  vx: Math.cos(sm.theta) * tangentSpeed * 0.25,
-                  vy: -Math.sin(sm.theta) * tangentSpeed * 0.25,
-                  opacity: 0.78,
-                });
                 const nextIdx = sm.anchorIdx + 1;
                 if (nextIdx < sm.anchors.length) {
                   const nextAnchorX = sm.anchors[nextIdx];
-                  const anchorSpan = sm.anchors[nextIdx] - sm.anchors[sm.anchorIdx];
-                  const nextLen = Math.min(height * 0.27, anchorSpan * 0.76, 225);
-                  const targetTheta = -0.48;
-                  const targetTipX = nextAnchorX + Math.sin(targetTheta) * nextLen;
-                  const targetTipY = Math.cos(targetTheta) * nextLen;
-                  const targetX = targetTipX + Math.sin(targetTheta) * 4;
-                  const targetY = targetTipY + ARM_REACH;
-                  const dx = Math.max(45, targetX - sm.x);
-                  const dy = targetY - sm.y;
-                  const g = 0.14;
-                  const frames = Math.max(18, Math.min(34, Math.round(dx / 5.2)));
-                  sm.vx = dx / frames;
-                  sm.vy = (dy - 0.5 * g * frames * frames) / frames;
-                  sm.airFrame = 0;
-                  sm.airFrames = frames;
-                  sm.webShootStart = Math.max(4, Math.floor(frames * 0.28));
-                  sm.webShootFrames = Math.max(6, frames - sm.webShootStart);
-                } else {
-                  sm.vx = Math.min(6.6, Math.max(4.6, Math.cos(sm.theta) * tangentSpeed * 1.35));
-                  sm.vy = -Math.sin(sm.theta) * tangentSpeed * 1.35 - 2.6;
-                  sm.airFrame = 0;
-                  sm.airFrames = 999;
-                }
-                sm.mode = "air";
-              }
-            } else {
-              // Ballistic flight + mid-air web-shooter deployment
-              sm.vy += 0.14;
-              sm.x += sm.vx;
-              sm.y += sm.vy;
-              sm.airFrame += 1;
-              const targetAirAngle = Math.atan2(sm.vy, sm.vx) * 0.42 + 0.18;
-              sm.bodyAngle += (targetAirAngle - sm.bodyAngle) * 0.22;
+                  const cosB = Math.cos(sm.bodyAngle);
+                  const sinB = Math.sin(sm.bodyAngle);
+                  const wristX = sm.x + (14 * cosB - -18 * sinB);
+                  const wristY = sm.y + (14 * sinB + -18 * cosB);
 
-              const nextIdx = sm.anchorIdx + 1;
-              if (nextIdx < sm.anchors.length) {
-                const nextAnchorX = sm.anchors[nextIdx];
-                // Wrist position in world space (reaching forward & up)
+                  if (sm.airFrame >= sm.webShootStart) {
+                    const shootT = Math.min(1, (sm.airFrame - sm.webShootStart + 1) / sm.webShootFrames);
+                    if (shootT >= 1) {
+                      sm.anchorIdx = nextIdx;
+                      sm.mode = "swing";
+                      sm.len = Math.max(100, Math.hypot(wristX - nextAnchorX, wristY));
+                      sm.theta = Math.atan2(wristX - nextAnchorX, Math.max(40, wristY));
+                      sm.omega = Math.max(0.015, (sm.vx * Math.cos(sm.theta) - sm.vy * Math.sin(sm.theta)) / sm.len);
+                      const newTipX = nextAnchorX + Math.sin(sm.theta) * sm.len;
+                      const newTipY = Math.cos(sm.theta) * sm.len;
+                      sm.grabOffX = sm.x - (newTipX + Math.sin(sm.theta) * 4);
+                      sm.grabOffY = sm.y - (newTipY + ARM_REACH);
+                    }
+                  }
+                } else if (sm.x > width + 60 || sm.y > height + 60) {
+                  sm.exited = true;
+                  break;
+                }
+              }
+            }
+
+            if (!sm.exited) {
+              if (sm.mode === "swing") {
+                const anchorX = sm.anchors[sm.anchorIdx];
+                const tipX = anchorX + Math.sin(sm.theta) * sm.len;
+                const tipY = Math.cos(sm.theta) * sm.len;
+                gripWorld = { x: tipX, y: tipY };
+                ctx.strokeStyle = "rgba(248, 250, 252, 0.92)";
+                ctx.lineWidth = 1.7;
+                ctx.beginPath();
+                ctx.moveTo(anchorX, 0);
+                ctx.lineTo(tipX, tipY);
+                ctx.stroke();
+              } else if (sm.anchorIdx + 1 < sm.anchors.length && sm.airFrame >= sm.webShootStart) {
+                const nextAnchorX = sm.anchors[sm.anchorIdx + 1];
                 const cosB = Math.cos(sm.bodyAngle);
                 const sinB = Math.sin(sm.bodyAngle);
                 const wristX = sm.x + (14 * cosB - -18 * sinB);
                 const wristY = sm.y + (14 * sinB + -18 * cosB);
-
-                if (sm.airFrame >= sm.webShootStart) {
-                  const shootT = Math.min(1, (sm.airFrame - sm.webShootStart + 1) / sm.webShootFrames);
-                  shootTarget = {
-                    wx: wristX,
-                    wy: wristY,
-                    tx: wristX + (nextAnchorX - wristX) * shootT,
-                    ty: wristY + (0 - wristY) * shootT,
-                  };
-                  if (shootT >= 1) {
-                    // Web-line anchored! Transition seamlessly into pendulum swing with zero snap
-                    sm.anchorIdx = nextIdx;
-                    sm.mode = "swing";
-                    sm.len = Math.max(100, Math.hypot(wristX - nextAnchorX, wristY));
-                    sm.theta = Math.atan2(wristX - nextAnchorX, Math.max(40, wristY));
-                    sm.omega = Math.max(0.015, (sm.vx * Math.cos(sm.theta) - sm.vy * Math.sin(sm.theta)) / sm.len);
-                    const newTipX = nextAnchorX + Math.sin(sm.theta) * sm.len;
-                    const newTipY = Math.cos(sm.theta) * sm.len;
-                    sm.grabOffX = sm.x - (newTipX + Math.sin(sm.theta) * 4);
-                    sm.grabOffY = sm.y - (newTipY + ARM_REACH);
-                  }
-                }
-              } else if (sm.x > width + 60 || sm.y > height + 60) {
-                sm.exited = true;
+                const shootT = Math.min(1, (sm.airFrame - sm.webShootStart + 1) / sm.webShootFrames);
+                shootTarget = {
+                  wx: wristX,
+                  wy: wristY,
+                  tx: wristX + (nextAnchorX - wristX) * shootT,
+                  ty: wristY + (0 - wristY) * shootT,
+                };
               }
             }
 
@@ -8378,9 +8405,9 @@
             const eg = easterEggs[i];
             if (now >= eg.holdUntil) eg.fading = true;
             if (!eg.fading) {
-              eg.opacity = Math.min(0.96, eg.opacity + 0.12);
+              eg.opacity = Math.min(0.96, eg.opacity + 0.12 * frameScale);
             } else {
-              eg.opacity -= eg.fastReset ? 0.1 : 0.025;
+              eg.opacity -= (eg.fastReset ? 0.1 : 0.025) * frameScale;
               if (eg.opacity <= 0.01) {
                 eg.entry.easterEgg = null;
                 easterEggs.splice(i, 1);
@@ -8471,9 +8498,9 @@
           const now = performance.now();
           if (now >= easterGrass.holdUntil) easterGrass.fading = true;
           if (!easterGrass.fading) {
-            easterGrass.opacity = Math.min(0.95, easterGrass.opacity + 0.06);
+            easterGrass.opacity = Math.min(0.95, easterGrass.opacity + 0.06 * frameScale);
           } else {
-            easterGrass.opacity -= easterGrass.fastReset ? 0.09 : 0.022;
+            easterGrass.opacity -= (easterGrass.fastReset ? 0.09 : 0.022) * frameScale;
             if (easterGrass.opacity <= 0.01) {
               easterGrass = null;
               if (!easterBunny) releaseEffectClass("is-easter");
@@ -8494,9 +8521,9 @@
             easterBunny.fading = true;
           }
           if (!easterBunny.fading) {
-            easterBunny.opacity = Math.min(0.98, easterBunny.opacity + 0.08);
+            easterBunny.opacity = Math.min(0.98, easterBunny.opacity + 0.08 * frameScale);
           } else {
-            easterBunny.opacity -= easterBunny.fastReset ? 0.09 : 0.03;
+            easterBunny.opacity -= (easterBunny.fastReset ? 0.09 : 0.03) * frameScale;
             if (easterBunny.opacity <= 0.01) {
               easterBunny = null;
               if (!easterGrass) releaseEffectClass("is-easter");
@@ -8508,10 +8535,10 @@
           const eb = easterBunny;
           if (!eb.exited) {
             if (eb.state === "crouch") {
-              eb.timer -= 1;
+              eb.timer -= frameScale;
               const gatherT = Math.max(0, Math.min(1, 1 - eb.timer / 6));
               // Maintain smooth forward glide during brief ground contact (never freezes dead!)
-              eb.x += eb.vx * (0.42 + 0.36 * Math.sin(gatherT * Math.PI));
+              eb.x += eb.vx * (0.42 + 0.36 * Math.sin(gatherT * Math.PI)) * frameScale;
               eb.y = grassYAt(eb.x);
               if (eb.timer <= 0) {
                 eb.state = "hop";
@@ -8520,9 +8547,9 @@
                 eb.vy = eb.vy0;
               }
             } else if (eb.state === "hop") {
-              eb.vy += 0.25;
-              eb.x += eb.vx;
-              eb.y += eb.vy;
+              eb.vy += 0.25 * frameScale;
+              eb.x += eb.vx * frameScale;
+              eb.y += eb.vy * frameScale;
               const gy = grassYAt(eb.x);
               if (eb.y >= gy) {
                 eb.y = gy;
@@ -8539,7 +8566,7 @@
                 }
               }
             } else if (eb.state === "sit") {
-              eb.timer -= 1;
+              eb.timer -= frameScale;
               if (eb.timer <= 0) {
                 eb.state = "crouch";
                 eb.timer = 5;
@@ -8787,12 +8814,12 @@
             if (fw.fastReset) {
               fireworks.splice(i, 1);
             } else {
-              fw.delayFrames -= 1;
+              fw.delayFrames -= frameScale;
             }
             continue;
           }
 
-          fw.age += fw.fastReset ? 6 : 1;
+          fw.age += (fw.fastReset ? 6 : 1) * frameScale;
           if (fw.age >= fw.maxAge) {
             fireworks.splice(i, 1);
             continue;
@@ -8812,10 +8839,11 @@
 
           ctx.globalAlpha = alpha;
           for (const sp of fw.sparks) {
-            sp.vx *= 0.965;
-            sp.vy = sp.vy * 0.965 + 0.045;
-            sp.x += sp.vx;
-            sp.y += sp.vy;
+            const spDrag = Math.pow(0.965, frameScale);
+            sp.vx *= spDrag;
+            sp.vy = sp.vy * spDrag + 0.045 * frameScale;
+            sp.x += sp.vx * frameScale;
+            sp.y += sp.vy * frameScale;
 
             ctx.fillStyle = sp.color;
             ctx.beginPath();
@@ -8828,15 +8856,15 @@
         // Update & draw curling smoke wisps
         for (let i = smokes.length - 1; i >= 0; i--) {
           const s = smokes[i];
-          s.age += s.fastReset ? 6 : 1;
+          s.age += (s.fastReset ? 6 : 1) * frameScale;
           if (s.age < 0) continue;
           if (s.age >= s.maxAge) {
             smokes.splice(i, 1);
             continue;
           }
           const t = s.age / s.maxAge;
-          s.x += s.vx + Math.sin(s.age * 0.09 + s.swayPhase) * 0.35;
-          s.y += s.vy;
+          s.x += (s.vx + Math.sin(s.age * 0.09 + s.swayPhase) * 0.35) * frameScale;
+          s.y += s.vy * frameScale;
           const r = s.radius + t * 7.5;
           const alpha = Math.sin(t * Math.PI) * 0.24;
 
@@ -8852,13 +8880,13 @@
         // Update & draw warm embers
         for (let i = embers.length - 1; i >= 0; i--) {
           const e = embers[i];
-          e.age += e.fastReset ? 6 : 1;
+          e.age += (e.fastReset ? 6 : 1) * frameScale;
           if (e.age >= e.maxAge) {
             embers.splice(i, 1);
             continue;
           }
-          e.x += e.vx + Math.sin(e.age * 0.12 + e.swayPhase) * 0.4;
-          e.y += e.vy;
+          e.x += (e.vx + Math.sin(e.age * 0.12 + e.swayPhase) * 0.4) * frameScale;
+          e.y += e.vy * frameScale;
           const lifeT = e.age / e.maxAge;
           const alpha = (1 - lifeT) * (0.7 + 0.3 * Math.sin(e.age * 0.35));
 
@@ -8883,7 +8911,7 @@
 
         // Update & draw Santa + reindeer arc
         if (santaFlight) {
-          santaFlight.progress += santaFlight.fastReset ? 0.045 : 1 / santaFlight.durationFrames;
+          santaFlight.progress += (santaFlight.fastReset ? 0.045 : 1 / santaFlight.durationFrames) * frameScale;
           if (santaFlight.progress >= 1) {
             santaFlight = null;
             releaseEffectClass("is-christmas");
@@ -8901,10 +8929,10 @@
             if (now >= tr.holdUntil) tr.fading = true;
 
             if (!tr.fading) {
-              tr.growth += (1 - tr.growth) * 0.18;
-              tr.opacity = Math.min(0.96, tr.opacity + 0.1);
+              tr.growth += (1 - tr.growth) * (1 - Math.pow(1 - 0.18, frameScale));
+              tr.opacity = Math.min(0.96, tr.opacity + 0.1 * frameScale);
             } else {
-              tr.opacity -= tr.fastReset ? 0.085 : 0.018;
+              tr.opacity -= (tr.fastReset ? 0.085 : 0.018) * frameScale;
               if (tr.opacity <= 0.01) {
                 tr.entry.christmasTree = null;
                 trees.splice(i, 1);
@@ -8988,11 +9016,11 @@
             if (now >= pf.holdUntil) pf.fading = true;
 
             if (!pf.fading) {
-              pf.growth += (1 - pf.growth) * 0.14;
-              pf.opacity = Math.min(0.95, pf.opacity + 0.08);
+              pf.growth += (1 - pf.growth) * (1 - Math.pow(1 - 0.14, frameScale));
+              pf.opacity = Math.min(0.95, pf.opacity + 0.08 * frameScale);
             } else {
-              pf.growth += (0.15 - pf.growth) * (pf.fastReset ? 0.22 : 0.045);
-              pf.opacity -= pf.fastReset ? 0.085 : 0.016;
+              pf.growth += (0.15 - pf.growth) * (1 - Math.pow(1 - (pf.fastReset ? 0.22 : 0.045), frameScale));
+              pf.opacity -= (pf.fastReset ? 0.085 : 0.016) * frameScale;
               if (pf.opacity <= 0.01) {
                 pf.entry.peacockFeather = null;
                 feathers.splice(i, 1);
@@ -9035,7 +9063,7 @@
         // Update & draw static hippie flowers
         for (let i = flowers.length - 1; i >= 0; i--) {
           const f = flowers[i];
-          f.age += f.fastReset ? 7 : 1;
+          f.age += (f.fastReset ? 7 : 1) * frameScale;
           if (f.age < 0) continue;
           const total = f.holdFrames + f.fadeFrames;
           if (f.age >= total) {
@@ -9062,15 +9090,16 @@
         // Update & draw dust motes
         for (let i = motes.length - 1; i >= 0; i--) {
           const m = motes[i];
-          m.life += 1;
+          m.life += frameScale;
           if (m.life >= m.maxLife) {
             motes.splice(i, 1);
             continue;
           }
-          m.x += m.vx;
-          m.y += m.vy;
-          m.vx *= 0.98;
-          m.vy *= 0.98;
+          m.x += m.vx * frameScale;
+          m.y += m.vy * frameScale;
+          const mDrag = Math.pow(0.98, frameScale);
+          m.vx *= mDrag;
+          m.vy *= mDrag;
           const alpha = Math.sin((m.life / m.maxLife) * Math.PI) * 0.65;
           ctx.beginPath();
           ctx.arc(m.x, m.y, m.size, 0, Math.PI * 2);
@@ -9086,11 +9115,11 @@
         // Update & draw butterflies
         for (let i = butterflies.length - 1; i >= 0; i--) {
           const b = butterflies[i];
-          b.age += 1;
+          b.age += frameScale;
 
           // Fade in quickly on takeoff
           if (!b.returning && b.opacity < 1) {
-            b.opacity = Math.min(1, b.opacity + 0.12);
+            b.opacity = Math.min(1, b.opacity + 0.12 * frameScale);
           }
 
           if (!b.returning && b.age >= b.flightDuration) {
@@ -9100,24 +9129,25 @@
           if (!b.returning) {
             // Organic wandering flight around the page
             const t = b.age * 0.045 + b.wanderSeed;
-            b.wanderAngle += (Math.sin(t * 1.3) + Math.cos(t * 0.7)) * 0.08;
+            b.wanderAngle += (Math.sin(t * 1.3) + Math.cos(t * 0.7)) * 0.08 * frameScale;
 
             const desiredVx = Math.cos(b.wanderAngle) * 2.5;
             const desiredVy = Math.sin(b.wanderAngle) * 2.1 - 0.15;
 
-            b.vx += (desiredVx - b.vx) * 0.045;
-            b.vy += (desiredVy - b.vy) * 0.045;
+            const bVelFollow = 1 - Math.pow(1 - 0.045, frameScale);
+            b.vx += (desiredVx - b.vx) * bVelFollow;
+            b.vy += (desiredVy - b.vy) * bVelFollow;
 
             // Softly steer away from screen edges
             const margin = 64;
-            if (b.x < margin) b.vx += 0.22;
-            if (b.x > width - margin) b.vx -= 0.22;
-            if (b.y < margin) b.vy += 0.22;
-            if (b.y > height - margin) b.vy -= 0.22;
+            if (b.x < margin) b.vx += 0.22 * frameScale;
+            if (b.x > width - margin) b.vx -= 0.22 * frameScale;
+            if (b.y < margin) b.vy += 0.22 * frameScale;
+            if (b.y > height - margin) b.vy -= 0.22 * frameScale;
 
-            b.x += b.vx;
-            b.y += b.vy;
-            b.flapPhase += b.flapSpeed;
+            b.x += b.vx * frameScale;
+            b.y += b.vy * frameScale;
+            b.flapPhase += b.flapSpeed * frameScale;
 
             if (Math.random() < 0.18) {
               spawnMote(b.x, b.y, -b.vx * 0.15, -b.vy * 0.15, 1.3);
@@ -9167,15 +9197,16 @@
             const desiredVx = (dx / dist) * targetSpeed;
             const desiredVy = (dy / dist) * targetSpeed;
 
-            b.vx += (desiredVx - b.vx) * pull;
-            b.vy += (desiredVy - b.vy) * pull;
+            const bPullFollow = 1 - Math.pow(1 - pull, frameScale);
+            b.vx += (desiredVx - b.vx) * bPullFollow;
+            b.vy += (desiredVy - b.vy) * bPullFollow;
 
-            b.x += b.vx;
-            b.y += b.vy;
+            b.x += b.vx * frameScale;
+            b.y += b.vy * frameScale;
 
             // Slow wingbeats as it settles in
             const settleFactor = Math.min(1, dist / 80);
-            b.flapPhase += b.flapSpeed * (0.45 + 0.55 * settleFactor);
+            b.flapPhase += b.flapSpeed * (0.45 + 0.55 * settleFactor) * frameScale;
             if (dist < 36) {
               b.opacity = Math.max(0.15, dist / 36);
             }
