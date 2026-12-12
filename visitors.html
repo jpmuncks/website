@@ -240,21 +240,76 @@
     }
 
     .ip-cell {
+      max-width: 440px;
+    }
+
+    .ip-primary {
       font-variant-numeric: tabular-nums;
       color: #f8fafc;
       font-weight: 500;
       white-space: nowrap;
     }
 
-    .ua-cell {
-      max-width: 260px;
-      color: rgba(148, 163, 184, 0.82);
+    .ip-ua {
+      margin-top: 0.2rem;
+      font-size: 0.74rem;
+      line-height: 1.35;
+      color: rgba(148, 163, 184, 0.72);
       word-break: break-word;
     }
 
     .time-cell {
       white-space: nowrap;
       color: rgba(148, 163, 184, 0.78);
+    }
+
+    .time-cell-inner {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .time-expand-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.22rem;
+      padding: 0.14rem 0.48rem;
+      border-radius: 9999px;
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      background: rgba(56, 189, 248, 0.1);
+      color: #7dd3fc;
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 600;
+      line-height: 1.25;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .time-expand-btn:hover {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: rgba(56, 189, 248, 0.5);
+      color: #e0f2fe;
+    }
+
+    .time-expand-chevron {
+      display: inline-block;
+      transition: transform 0.15s ease;
+    }
+
+    .time-expand-btn[aria-expanded="true"] .time-expand-chevron {
+      transform: rotate(90deg);
+    }
+
+    .time-history {
+      margin-top: 0.35rem;
+      padding-left: 0.55rem;
+      border-left: 1px solid rgba(56, 189, 248, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 0.18rem;
+      font-size: 0.78rem;
+      color: rgba(148, 163, 184, 0.68);
     }
 
     @media (max-width: 600px) {
@@ -569,6 +624,82 @@
         pins = Array.from(grouped.values());
       }
 
+      function formatVisitTime(createdAt) {
+        if (!createdAt) return "—";
+        const d = new Date(createdAt);
+        return Number.isNaN(d.getTime())
+          ? createdAt
+          : d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+      }
+
+      function createVisitRow(latest, older = []) {
+        const tr = document.createElement("tr");
+        const [lat, lon] = resolveCoords(latest);
+        tr.addEventListener("click", () => {
+          targetLon = lon;
+          targetLat = lat;
+        });
+
+        const tdIp = document.createElement("td");
+        tdIp.className = "ip-cell";
+        const ipPrimary = document.createElement("div");
+        ipPrimary.className = "ip-primary";
+        ipPrimary.textContent = latest.ip || "unknown";
+        const ipUa = document.createElement("div");
+        ipUa.className = "ip-ua";
+        ipUa.textContent = latest.userAgent || "—";
+        tdIp.append(ipPrimary, ipUa);
+
+        const tdLoc = document.createElement("td");
+        tdLoc.textContent = [latest.city, latest.region, latest.country].filter(Boolean).join(", ") || "—";
+
+        const tdTime = document.createElement("td");
+        tdTime.className = "time-cell";
+        const timeInner = document.createElement("div");
+        timeInner.className = "time-cell-inner";
+        const latestTime = document.createElement("span");
+        latestTime.textContent = formatVisitTime(latest.createdAt);
+        timeInner.appendChild(latestTime);
+
+        if (older.length > 0) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "time-expand-btn";
+          btn.setAttribute("aria-expanded", "false");
+          btn.title = `Show ${older.length} earlier visit time${older.length === 1 ? "" : "s"}`;
+          const chev = document.createElement("span");
+          chev.className = "time-expand-chevron";
+          chev.textContent = "▸";
+          const lbl = document.createElement("span");
+          lbl.textContent = `+${older.length}`;
+          btn.append(chev, lbl);
+
+          const historyList = document.createElement("div");
+          historyList.className = "time-history";
+          historyList.hidden = true;
+          for (const prevVisit of older) {
+            const item = document.createElement("div");
+            item.textContent = formatVisitTime(prevVisit.createdAt);
+            historyList.appendChild(item);
+          }
+
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const expanded = btn.getAttribute("aria-expanded") === "true";
+            btn.setAttribute("aria-expanded", String(!expanded));
+            historyList.hidden = expanded;
+          });
+
+          timeInner.appendChild(btn);
+          tdTime.append(timeInner, historyList);
+        } else {
+          tdTime.appendChild(timeInner);
+        }
+
+        tr.append(tdIp, tdLoc, tdTime);
+        return tr;
+      }
+
       function renderTable(visits) {
         if (!Array.isArray(visits) || visits.length === 0) {
           tableContainer.className = "status";
@@ -576,12 +707,35 @@
           return;
         }
 
+        const ipGroups = new Map();
+        visits.forEach((v, idx) => {
+          const ipKey = v.ip || "unknown";
+          const ts = v.createdAt ? Date.parse(v.createdAt) : NaN;
+          const item = { v, idx, ts: Number.isNaN(ts) ? -idx : ts };
+          if (!ipGroups.has(ipKey)) {
+            ipGroups.set(ipKey, [item]);
+          } else {
+            ipGroups.get(ipKey).push(item);
+          }
+        });
+
+        const sortedGroups = Array.from(ipGroups.values()).map((items) => {
+          items.sort((a, b) => (b.ts !== a.ts ? b.ts - a.ts : a.idx - b.idx));
+          return items.map((item) => item.v);
+        });
+        sortedGroups.sort((a, b) => {
+          const ta = a[0].createdAt ? Date.parse(a[0].createdAt) : NaN;
+          const tb = b[0].createdAt ? Date.parse(b[0].createdAt) : NaN;
+          if (!Number.isNaN(ta) && !Number.isNaN(tb) && tb !== ta) return tb - ta;
+          return 0;
+        });
+
         const wrap = document.createElement("div");
         wrap.className = "table-wrap";
         const table = document.createElement("table");
         const thead = document.createElement("thead");
         const headRow = document.createElement("tr");
-        for (const h of ["IP Address", "Location", "User Agent", "Time"]) {
+        for (const h of ["IP Address", "Location", "Time"]) {
           const th = document.createElement("th");
           th.textContent = h;
           headRow.appendChild(th);
@@ -590,38 +744,8 @@
         table.appendChild(thead);
 
         const tbody = document.createElement("tbody");
-        for (const v of visits) {
-          const tr = document.createElement("tr");
-          const [lat, lon] = resolveCoords(v);
-          tr.addEventListener("click", () => {
-            targetLon = lon;
-            targetLat = lat;
-          });
-
-          const tdIp = document.createElement("td");
-          tdIp.className = "ip-cell";
-          tdIp.textContent = v.ip || "unknown";
-
-          const tdLoc = document.createElement("td");
-          tdLoc.textContent = [v.city, v.region, v.country].filter(Boolean).join(", ") || "—";
-
-          const tdUa = document.createElement("td");
-          tdUa.className = "ua-cell";
-          tdUa.textContent = v.userAgent || "—";
-
-          const tdTime = document.createElement("td");
-          tdTime.className = "time-cell";
-          if (v.createdAt) {
-            const d = new Date(v.createdAt);
-            tdTime.textContent = Number.isNaN(d.getTime())
-              ? v.createdAt
-              : d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-          } else {
-            tdTime.textContent = "—";
-          }
-
-          tr.append(tdIp, tdLoc, tdUa, tdTime);
-          tbody.appendChild(tr);
+        for (const group of sortedGroups) {
+          tbody.appendChild(createVisitRow(group[0], group.slice(1)));
         }
 
         table.appendChild(tbody);
