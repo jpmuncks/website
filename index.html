@@ -6238,6 +6238,7 @@
           let eRoll = Math.PI; // π = front visible, 0 = back visible
           let wRoll = Math.PI;
           let isHoverPause = false;
+          let eveDecelerating = false;
           const topY = Math.max(54, cy - orbitRy);
           const entryT = 0.095;
           const entryAng = -Math.PI * 0.71;
@@ -6300,6 +6301,7 @@
             targetEy = danceY + (perpY * lat) * (1 - settleSmooth);
             targetWx = danceX - (perpX * lat) * (1 - settleSmooth) - baseHelixR * settleSmooth;
             targetWy = danceY - (perpY * lat) * (1 - settleSmooth);
+            if (fU > 0.78) eveDecelerating = true;
             if (settleSmooth > 0.65) isHoverPause = true;
           } else if (t < 0.86) {
             // 3. Steady tender mid-air hover already at (cx ± baseHelixR, topY) in facing-forward-pose
@@ -6359,11 +6361,11 @@
           const eSc = sc * (1 + 0.14 * eDepth);
           const wSc = sc * (1 + 0.14 * wDepth);
 
-          // --- Spawn EVE's glowing colored ion rings directly from her bottom (+y in rotated space) ---
-          const EVE_RING_COLORS = ["#38bdf8", "#22d3ee", "#818cf8", "#a855f7", "#c084fc", "#7dd3fc"];
+          // --- Spawn EVE's glowing cyan ion rings directly from her bottom (+y in rotated space) ---
+          const EVE_RING_COLORS = ["#38bdf8", "#22d3ee", "#06b6d4", "#67e8f9", "#7dd3fc"];
           const eveTailX = ws.ex - Math.sin(ws.eRot) * 22 * eSc;
           const eveTailY = ws.ey + Math.cos(ws.eRot) * 22 * eSc;
-          if (eSpeed > 1.0 && ws.age % 3 === 0 && !ws.fading) {
+          if (!eveDecelerating && !isHoverPause && eSpeed > 1.0 && ws.age % 3 === 0 && !ws.fading) {
             ws.eveRings.push({
               x: eveTailX,
               y: eveTailY,
