@@ -137,7 +137,6 @@
         opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1),
         transform 1.9s cubic-bezier(0.22, 1, 0.36, 1),
         filter 1.9s ease;
-      will-change: opacity, transform, filter;
     }
 
     .char::after {
@@ -293,9 +292,8 @@
     }
 
     /* Frozen Ice */
-    .char.is-ice {
-      animation: none;
-      background: linear-gradient(
+    body[data-effect="ice"] .char::after {
+      background-image: linear-gradient(
         160deg,
         #ffffff 0%,
         #e0f2fe 22%,
@@ -305,14 +303,19 @@
         #bae6fd 100%
       );
       background-size: 100% 100%;
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
+      animation: none;
+      transition: opacity 0.9s ease-out;
+    }
+    body[data-effect="ice"] .char.is-ice::after {
+      opacity: 1;
+      transition: opacity 0.28s ease-out;
+    }
+    .char.is-ice {
       -webkit-text-stroke: 0.75px rgba(255, 255, 255, 0.78);
       filter: drop-shadow(0 0 9px rgba(125, 211, 252, 0.82)) drop-shadow(0 2px 3px rgba(14, 116, 144, 0.6));
       transition:
-        filter 0.28s ease-out,
-        -webkit-text-stroke 0.28s ease-out;
+        filter 0.45s ease-out,
+        -webkit-text-stroke 0.45s ease-out;
     }
 
     /* WALL-E & EVE (alternating letter themes) */
@@ -524,8 +527,8 @@
 
     .char.is-away {
       opacity: 0;
-      transform: translateY(-10px) scale(0.55);
-      filter: blur(6px) drop-shadow(0 0 18px rgba(224, 242, 254, 0.35));
+      transform: translateY(-10px) scale(0.72);
+      filter: drop-shadow(0 0 18px rgba(224, 242, 254, 0.35));
       transition:
         opacity 0.22s ease-out,
         transform 0.28s ease-out,
@@ -1001,12 +1004,63 @@
       ];
       let currentEffect = EFFECTS[0];
 
+      let flowerFinaleActive = false;
+      let meteorFinaleActive = false;
+      let fireworksFinaleActive = false;
+
+      // Unified Effect Lifecycle Contract (all 17 effects):
+      // 1. On letter hover: return early if isEffectFinaleActive(effect); apply letter class/effect and schedule revert.
+      // 2. When all letters are active: trigger finale (if any), call holdEffectLetters(timerKey) so letters stay styled.
+      // 3. On finale end: call releaseEffectClass(cls) so all letters revert cleanly to baseline.
+      function isEffectFinaleActive(effect) {
+        switch (effect) {
+          case "embers": return rocketStand !== null;
+          case "butterflies": return false; // no finale yet
+          case "tiedye": return flowerFinaleActive;
+          case "peacock": return false; // no finale yet
+          case "christmas": return santaFlight !== null;
+          case "spiderman": return spidermanScene !== null;
+          case "constellations": return meteorFinaleActive || meteors.length > 0;
+          case "sakura": return sakuraForest !== null;
+          case "clock": return clockScene !== null;
+          case "easter": return easterBunny !== null || easterGrass !== null;
+          case "ocean": return oceanCrab !== null || oceanSand !== null || oceanFish.length > 0;
+          case "balloons": return confetti.length > 0;
+          case "america": return fireworksFinaleActive || fireworks.length > 0;
+          case "bananas": return jungleScene !== null;
+          case "chairs": return chairFusion !== null;
+          case "ice": return iceScene !== null;
+          case "walle": return walleScene !== null;
+          default: return false;
+        }
+      }
+
+      function holdEffectLetters(timerKey) {
+        for (const e of charEntries) {
+          if (e[timerKey]) {
+            clearTimeout(e[timerKey]);
+            e[timerKey] = null;
+          }
+        }
+      }
+
+      function releaseEffectClass(cls) {
+        for (const e of charEntries) {
+          e.el.classList.remove(cls);
+          if (cls === "is-bananas") e.el.style.width = "";
+        }
+      }
+
       let fastResetTimer = null;
       function resetAllChars() {
+        flowerFinaleActive = false;
+        meteorFinaleActive = false;
+        fireworksFinaleActive = false;
         if (fastResetTimer) clearTimeout(fastResetTimer);
         for (const entry of charEntries) {
           for (const tKey of [
             "tieDyeTimer",
+            "landingTimer",
             "peacockTimer",
             "christmasTimer",
             "spidermanTimer",
@@ -1422,6 +1476,8 @@
         const now = performance.now();
         if (meteors.length > 0 || now < meteorCooldownUntil) return;
         meteorCooldownUntil = now + 3000;
+        meteorFinaleActive = true;
+        holdEffectLetters("constellationTimer");
 
         // Pick one coherent radiant direction across the sky (left-to-right or right-to-left)
         const goRight = Math.random() < 0.5;
@@ -1466,11 +1522,13 @@
       };
 
       function spawnConstellationForChar(entry) {
+        if (isEffectFinaleActive("constellations")) return;
         if (!entry.el.classList.contains("is-constellations")) {
           entry.el.classList.add("is-constellations");
         }
         if (entry.constellationTimer) clearTimeout(entry.constellationTimer);
         entry.constellationTimer = setTimeout(() => {
+          if (isEffectFinaleActive("constellations")) return;
           entry.el.classList.remove("is-constellations");
           entry.constellationTimer = null;
         }, 2300);
@@ -1739,6 +1797,7 @@
         }
         if (now < sakuraForestCooldownUntil) return;
         sakuraForestCooldownUntil = now + 1200;
+        holdEffectLetters("sakuraTimer");
 
         sakuraForest = {
           sprite: buildSakuraForestSprite(),
@@ -1750,12 +1809,14 @@
       }
 
       function spawnSakuraForChar(entry) {
+        if (isEffectFinaleActive("sakura")) return;
         const now = performance.now();
         if (!entry.el.classList.contains("is-sakura")) {
           entry.el.classList.add("is-sakura");
         }
         if (entry.sakuraTimer) clearTimeout(entry.sakuraTimer);
         entry.sakuraTimer = setTimeout(() => {
+          if (isEffectFinaleActive("sakura")) return;
           entry.el.classList.remove("is-sakura");
           entry.sakuraTimer = null;
         }, 2100);
@@ -1802,6 +1863,7 @@
         const now = performance.now();
         if (oceanFish.length > 0 || oceanCrab || now < oceanLifeCooldownUntil) return;
         oceanLifeCooldownUntil = now + 2600;
+        holdEffectLetters("oceanTimer");
 
         // 1. Fish that swim straight across
         for (let i = 0; i < 3; i++) {
@@ -1901,12 +1963,14 @@
       }
 
       function spawnOceanForChar(entry) {
+        if (isEffectFinaleActive("ocean")) return;
         const now = performance.now();
         if (!entry.el.classList.contains("is-ocean")) {
           entry.el.classList.add("is-ocean");
         }
         if (entry.oceanTimer) clearTimeout(entry.oceanTimer);
         entry.oceanTimer = setTimeout(() => {
+          if (isEffectFinaleActive("ocean")) return;
           entry.el.classList.remove("is-ocean");
           entry.oceanTimer = null;
         }, 1900);
@@ -1947,6 +2011,7 @@
       ];
 
       function spawnBalloonForChar(entry) {
+        if (isEffectFinaleActive("balloons")) return;
         if (entry.balloonActive) return;
         entry.balloonActive = true;
         entry.el.classList.add("is-balloon");
@@ -2330,12 +2395,14 @@
       }
 
       function spawnIceForChar(entry) {
+        if (isEffectFinaleActive("ice")) return;
         const now = performance.now();
         if (!entry.el.classList.contains("is-ice")) {
           entry.el.classList.add("is-ice");
         }
         if (entry.iceTimer) clearTimeout(entry.iceTimer);
         entry.iceTimer = setTimeout(() => {
+          if (isEffectFinaleActive("ice")) return;
           entry.el.classList.remove("is-ice");
           entry.iceTimer = null;
         }, 2800);
@@ -2413,6 +2480,7 @@
         }
         if (now < iceCooldownUntil) return;
         iceCooldownUntil = now + 4500;
+        holdEffectLetters("iceTimer");
 
         iceScene = {
           x: -48,
@@ -2596,6 +2664,8 @@
         const now = performance.now();
         if (fireworks.length > 0 || now < fireworksCooldownUntil) return;
         fireworksCooldownUntil = now + 3500;
+        fireworksFinaleActive = true;
+        holdEffectLetters("americaTimer");
 
         const spots = [
           [0.16, 0.22],
@@ -2715,6 +2785,7 @@
         }
         if (now < jungleCooldownUntil) return;
         jungleCooldownUntil = now + 4500;
+        holdEffectLetters("bananasTimer");
 
         // Hanging vines with real pendulum physics (theta, omega), scaled to viewport aspect
         const vineXs =
@@ -2756,6 +2827,7 @@
       }
 
       function spawnBananasForChar(entry) {
+        if (isEffectFinaleActive("bananas")) return;
         if (!entry.el.classList.contains("is-bananas")) {
           if (!entry.el.style.width) {
             entry.el.style.width = `${entry.el.getBoundingClientRect().width}px`;
@@ -2766,6 +2838,7 @@
         }
         if (entry.bananasTimer) clearTimeout(entry.bananasTimer);
         entry.bananasTimer = setTimeout(() => {
+          if (isEffectFinaleActive("bananas")) return;
           entry.el.classList.remove("is-bananas");
           entry.el.style.width = "";
           entry.bananasTimer = null;
@@ -3329,6 +3402,7 @@
 
         const skyline = buildNycSkylineSprite();
         const dockClear = getDockClearance(12, 18);
+        holdEffectLetters("spidermanTimer");
 
         spidermanScene = {
           skylineSprite: skyline.canvas,
@@ -3361,11 +3435,13 @@
       }
 
       function spawnSpidermanForChar(entry) {
+        if (isEffectFinaleActive("spiderman")) return;
         if (!entry.el.classList.contains("is-spiderman")) {
           entry.el.classList.add("is-spiderman");
         }
         if (entry.spidermanTimer) clearTimeout(entry.spidermanTimer);
         entry.spidermanTimer = setTimeout(() => {
+          if (isEffectFinaleActive("spiderman")) return;
           entry.el.classList.remove("is-spiderman");
           entry.spidermanTimer = null;
         }, 2300);
@@ -3478,6 +3554,7 @@
 
       function launchEasterBunny() {
         const now = performance.now();
+        holdEffectLetters("easterTimer");
         if (easterGrass) {
           easterGrass.holdUntil = now + 7200;
           easterGrass.fading = false;
@@ -3522,11 +3599,13 @@
       }
 
       function spawnEasterForChar(entry) {
+        if (isEffectFinaleActive("easter")) return;
         if (!entry.el.classList.contains("is-easter")) {
           entry.el.classList.add("is-easter");
         }
         if (entry.easterTimer) clearTimeout(entry.easterTimer);
         entry.easterTimer = setTimeout(() => {
+          if (isEffectFinaleActive("easter")) return;
           entry.el.classList.remove("is-easter");
           entry.easterTimer = null;
         }, 2300);
@@ -3581,11 +3660,13 @@
       }
 
       function spawnAmericaForChar(entry) {
+        if (isEffectFinaleActive("america")) return;
         if (!entry.el.classList.contains("is-america")) {
           entry.el.classList.add("is-america");
         }
         if (entry.americaTimer) clearTimeout(entry.americaTimer);
         entry.americaTimer = setTimeout(() => {
+          if (isEffectFinaleActive("america")) return;
           entry.el.classList.remove("is-america");
           entry.americaTimer = null;
         }, 1200);
@@ -3720,16 +3801,19 @@
       function launchSanta() {
         const now = performance.now();
         if (santaFlight || now < santaCooldownUntil) return;
+        holdEffectLetters("christmasTimer");
         santaFlight = { progress: 0, durationFrames: 210 };
         santaCooldownUntil = now + 4500;
       }
 
       function spawnChristmasForChar(entry) {
+        if (isEffectFinaleActive("christmas")) return;
         if (!entry.el.classList.contains("is-christmas")) {
           entry.el.classList.add("is-christmas");
         }
         if (entry.christmasTimer) clearTimeout(entry.christmasTimer);
         entry.christmasTimer = setTimeout(() => {
+          if (isEffectFinaleActive("christmas")) return;
           entry.el.classList.remove("is-christmas");
           entry.christmasTimer = null;
         }, 2300);
@@ -3924,15 +4008,25 @@
         return off;
       })();
 
+      function launchPeacockFinale() {
+        // Placeholder: no all-letters finale for peacock yet
+      }
+
       function spawnPeacockForChar(entry) {
+        if (isEffectFinaleActive("peacock")) return;
         if (!entry.el.classList.contains("is-peacock")) {
           entry.el.classList.add("is-peacock");
         }
         if (entry.peacockTimer) clearTimeout(entry.peacockTimer);
         entry.peacockTimer = setTimeout(() => {
+          if (isEffectFinaleActive("peacock")) return;
           entry.el.classList.remove("is-peacock");
           entry.peacockTimer = null;
         }, 2200);
+
+        if (charEntries.every((e) => e.el.classList.contains("is-peacock"))) {
+          launchPeacockFinale();
+        }
 
         const total = Math.max(1, charEntries.length - 1);
         const t = entry.index / total; // 0 (left) .. 1 (right)
@@ -3978,6 +4072,8 @@
         const now = performance.now();
         if (now < flowerPowerCooldownUntil) return;
         flowerPowerCooldownUntil = now + 2800;
+        flowerFinaleActive = true;
+        holdEffectLetters("tieDyeTimer");
 
         const spots = [
           [0.14, 0.18],
@@ -4003,11 +4099,13 @@
             holdFrames: 75 + Math.random() * 25,
             fadeFrames: 85 + Math.random() * 25,
             palette,
+            isFinale: true,
           });
         });
       }
 
       function spawnTieDyeForChar(entry) {
+        if (isEffectFinaleActive("tiedye")) return;
         const now = performance.now();
         if (!entry.el.classList.contains("is-tiedye")) {
           const tilt = ((Math.random() - 0.5) * 10).toFixed(1);
@@ -4017,6 +4115,7 @@
 
         if (entry.tieDyeTimer) clearTimeout(entry.tieDyeTimer);
         entry.tieDyeTimer = setTimeout(() => {
+          if (isEffectFinaleActive("tiedye")) return;
           entry.el.classList.remove("is-tiedye");
           entry.tieDyeTimer = null;
         }, 1550);
@@ -4105,7 +4204,12 @@
         return { canvas: off, s, ox, oy, size };
       });
 
+      function launchButterfliesFinale() {
+        // Placeholder: no all-letters finale for butterflies yet
+      }
+
       function spawnButterfliesForChar(entry) {
+        if (isEffectFinaleActive("butterflies")) return;
         const now = performance.now();
         if (entry.state !== "intact" || now < entry.cooldownUntil) return;
 
@@ -4116,6 +4220,10 @@
         entry.state = "away";
         entry.el.classList.remove("is-landing");
         entry.el.classList.add("is-away");
+
+        if (charEntries.every((e) => e.el.classList.contains("is-away"))) {
+          launchButterfliesFinale();
+        }
 
         const count = 2;
         entry.activeButterflies = count;
@@ -4422,6 +4530,7 @@
       let animId = null;
       let canvasDirty = false;
       let lastTickNow = 0;
+      let smoothFrameScale = 1;
       function ensureTickRunning() {
         if (animId === null && !document.hidden) {
           lastTickNow = 0;
@@ -4438,7 +4547,11 @@
           lastTickNow = 0;
           return;
         }
-        const frameScale = lastTickNow && now ? Math.min(2.5, Math.max(0.25, (now - lastTickNow) / 16.6667)) : 1;
+        const rawScale = lastTickNow && now ? Math.min(2.5, Math.max(0.25, (now - lastTickNow) / 16.6667)) : smoothFrameScale;
+        if (lastTickNow && now && rawScale < 1.55) {
+          smoothFrameScale += (rawScale - smoothFrameScale) * 0.12;
+        }
+        const frameScale = rawScale >= 1.55 ? rawScale : smoothFrameScale;
         lastTickNow = now || performance.now();
         const hasParticles =
           butterflies.length > 0 ||
@@ -4537,12 +4650,18 @@
           ctx.restore();
         }
 
+        if (meteorFinaleActive && meteors.length === 0) {
+          meteorFinaleActive = false;
+          releaseEffectClass("is-constellations");
+          for (const con of constellations) con.fading = true;
+        }
+
         // Update & draw constellations
         if (constellations.length > 0) {
           const now = performance.now();
           for (let i = constellations.length - 1; i >= 0; i--) {
             const con = constellations[i];
-            if (now >= con.holdUntil) con.fading = true;
+            if (!meteorFinaleActive && now >= con.holdUntil) con.fading = true;
             if (!con.fading) {
               con.opacity = Math.min(0.95, con.opacity + 0.08);
             } else {
@@ -4598,6 +4717,7 @@
             sakuraForest.opacity -= sakuraForest.fastReset ? 0.08 : 0.015;
             if (sakuraForest.opacity <= 0.01) {
               sakuraForest = null;
+              releaseEffectClass("is-sakura");
             }
           }
         }
@@ -4816,6 +4936,7 @@
             oceanSand.opacity -= oceanSand.fastReset ? 0.08 : 0.02;
             if (oceanSand.opacity <= 0.01) {
               oceanSand = null;
+              if (!oceanCrab && oceanFish.length === 0) releaseEffectClass("is-ocean");
             }
           }
         }
@@ -4871,6 +4992,7 @@
           }
           if (oceanCrab.opacity <= 0.01 || oceanCrab.x < -50 || oceanCrab.x > width + 50) {
             oceanCrab = null;
+            if (!oceanSand && oceanFish.length === 0) releaseEffectClass("is-ocean");
           } else {
             const scuttle = Math.sin(oceanCrab.age * 0.35);
             const bob = Math.abs(scuttle) * 1.8;
@@ -4998,7 +5120,7 @@
               const letterScale = Math.max(0.15, 1 - 0.85 * cl.fDotMix);
               const letterAlpha = Math.max(0, 1 - Math.pow(cl.fDotMix, 1.6));
               cl.entry.el.style.transform = `translate3d(${(x - cl.homeX).toFixed(2)}px, ${(y - cl.homeY).toFixed(2)}px, 0) scale(${letterScale.toFixed(3)})`;
-              cl.entry.el.style.filter = cl.fDotMix > 0.02 ? `blur(${(cl.fDotMix * 3.2).toFixed(2)}px) brightness(${(1 + 1.1 * cl.fDotMix).toFixed(2)})` : "";
+              cl.entry.el.style.filter = cl.fDotMix > 0.02 ? `brightness(${(1 + 1.1 * cl.fDotMix).toFixed(2)})` : "";
               cl.entry.el.style.opacity = letterAlpha.toFixed(3);
               if (cl.fDotMix > 0.02) {
                 const dotR = 2.0 + 5.0 * cl.fDotMix;
@@ -5041,7 +5163,7 @@
               const letterScale = Math.max(0.15, 1 - 0.85 * cl.fDotMix);
               const letterAlpha = Math.max(0, 1 - Math.pow(cl.fDotMix, 1.6));
               cl.entry.el.style.transform = `translate3d(${(x - cl.homeX).toFixed(2)}px, ${(y - cl.homeY).toFixed(2)}px, 0) scale(${letterScale.toFixed(3)})`;
-              cl.entry.el.style.filter = cl.fDotMix > 0.02 ? `blur(${(cl.fDotMix * 3.2).toFixed(2)}px) brightness(${(1 + 1.1 * cl.fDotMix).toFixed(2)})` : "";
+              cl.entry.el.style.filter = cl.fDotMix > 0.02 ? `brightness(${(1 + 1.1 * cl.fDotMix).toFixed(2)})` : "";
               cl.entry.el.style.opacity = letterAlpha.toFixed(3);
               if (cl.fDotMix > 0.02) {
                 const dotR = 2.0 + 5.0 * cl.fDotMix;
@@ -5137,6 +5259,8 @@
               for (const cl of chairLetters) {
                 cl.entry.chairActive = false;
                 cl.entry.el.style.transform = "";
+                cl.entry.el.style.filter = "";
+                cl.entry.el.style.opacity = "";
                 cl.entry.el.classList.remove("is-chair", "is-chair-hidden");
               }
               chairLetters.length = 0;
@@ -5171,7 +5295,7 @@
             const letterScale = Math.max(0.15, 1 - 0.85 * dotMix);
             const letterAlpha = Math.max(0, 1 - Math.pow(dotMix, 1.6));
             cl.entry.el.style.transform = `translate3d(${(x - cl.homeX).toFixed(2)}px, ${(y - cl.homeY).toFixed(2)}px, 0) scale(${letterScale.toFixed(3)})`;
-            cl.entry.el.style.filter = dotMix > 0.02 ? `blur(${(dotMix * 3.2).toFixed(2)}px) brightness(${(1 + 1.1 * dotMix).toFixed(2)})` : "";
+            cl.entry.el.style.filter = dotMix > 0.02 ? `brightness(${(1 + 1.1 * dotMix).toFixed(2)})` : "";
             cl.entry.el.style.opacity = letterAlpha.toFixed(3);
 
             if (dotMix > 0.02) {
@@ -5234,13 +5358,16 @@
             }
             if (!cc.fading) {
               cc.opacity = Math.min(1, cc.opacity + 0.16);
+              if (cc.entry.el.style.opacity !== "") cc.entry.el.style.opacity = "";
             } else {
               cc.opacity -= cc.fastReset ? 0.14 : 0.055;
               if (cc.opacity <= 0.02) {
+                cc.entry.el.style.opacity = "";
                 cc.entry.el.classList.remove("is-clock");
                 clockChars.splice(i, 1);
                 continue;
               }
+              cc.entry.el.style.opacity = (1 - cc.opacity).toFixed(3);
             }
 
             const rect = cc.entry.rect || cc.entry.el.getBoundingClientRect();
@@ -5441,17 +5568,21 @@
           ctx.roundRect(-17, -20, 34, 16, 2.5);
           ctx.fill();
 
-          const timeText = cs.snoozed ? "7:09" : a >= 80 ? "7:00" : "6:59";
+          const timeText = a >= 80 ? "7:00" : "6:59";
           const blinkOff = isRinging && Math.floor(a / 6) % 2 === 1;
           ctx.font = "bold 10.5px ui-monospace, SFMono-Regular, monospace";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           if (!blinkOff) {
-            ctx.shadowColor = cs.snoozed ? "rgba(239, 68, 68, 0.35)" : "rgba(239, 68, 68, 0.9)";
-            ctx.shadowBlur = cs.snoozed ? 4 : 8;
+            ctx.save();
+            ctx.globalAlpha = cs.opacity * (cs.snoozed ? 0.25 : 0.42);
+            ctx.fillStyle = "#ef4444";
+            for (const ox of [-0.7, 0.7]) {
+              ctx.fillText(timeText, ox, -11.5);
+            }
+            ctx.restore();
             ctx.fillStyle = cs.snoozed ? "rgba(248, 113, 113, 0.6)" : "#ff3b30";
             ctx.fillText(timeText, 0, -11.5);
-            ctx.shadowBlur = 0;
           }
 
           // Ringing sound waves
@@ -5843,6 +5974,8 @@
             is.opacity -= is.fastReset ? 0.09 : 0.03;
             if (is.opacity <= 0.01) {
               iceScene = null;
+              releaseEffectClass("is-ice");
+              for (const ic of iceChars) ic.fading = true;
             }
           }
         }
@@ -5932,17 +6065,18 @@
             ctx.scale(sc, sc);
 
             // Realistic sturdy front leg hanging straight down, paws resting clearly above hind legs
+            const armZ = (side) => -side * 6.5 * sinY + 14.8 * cosY;
             const drawArm = (side) => {
-              const shX = side * 7.8 * cosY + sinY * 1.5;
+              const shX = side * 8.4 * cosY + sinY * 4.5;
               const shY = -22;
-              const px = side * 5.6 * cosY + sinY * 7.2;
+              const px = side * 6.5 * cosY + sinY * 14.8;
               const py = -9.5 - Math.abs(Math.sin(is.yaw + side)) * 0.5;
               ctx.strokeStyle = "#f8fafc";
               ctx.lineWidth = 6.4;
               ctx.lineCap = "round";
               ctx.beginPath();
               ctx.moveTo(shX, shY);
-              ctx.quadraticCurveTo(side * 8.2 * cosY + sinY * 4.5, -15, px, py);
+              ctx.quadraticCurveTo(side * 9.0 * cosY + sinY * 9.8, -15, px, py);
               ctx.stroke();
 
               ctx.fillStyle = "#ffffff";
@@ -5953,9 +6087,10 @@
               ctx.fill();
               ctx.stroke();
 
-              // Crisp dark claw tips on front paw
-              if (cosY > 0.1) {
-                ctx.fillStyle = "rgba(30, 41, 59, 0.72)";
+              // Crisp dark claw tips on front paw (smoothly fade in/out instead of popping)
+              const clawVis = Math.max(0, Math.min(1, (armZ(side) - 0.5) / 3.5));
+              if (clawVis > 0.02) {
+                ctx.fillStyle = `rgba(30, 41, 59, ${(0.72 * clawVis).toFixed(3)})`;
                 for (let c = -1; c <= 1; c++) {
                   ctx.beginPath();
                   ctx.arc(px + c * 1.4, py + 1.8, 0.7, 0, Math.PI * 2);
@@ -5965,10 +6100,11 @@
             };
 
             // Broad hind leg splayed outward & forward, padded sole resting on the ice
+            const legZ = (side) => -side * 9.5 * sinY + 15.5 * cosY;
             const drawLeg = (side) => {
               const hipX = side * 9.5 * cosY;
-              const kneeX = side * 14.5 * cosY + sinY * 5;
-              const lx = side * 9.2 * cosY + sinY * 12.5;
+              const kneeX = side * 14.8 * cosY + sinY * 6.5;
+              const lx = side * 9.5 * cosY + sinY * 15.5;
               const ly = -2.0;
               ctx.strokeStyle = "#f1f5f9";
               ctx.lineWidth = 8.8;
@@ -5988,7 +6124,7 @@
               ctx.stroke();
 
               // Dark paw pad & toe pads visible on front/3-4 views
-              if (cosY > -0.15) {
+              if (legZ(side) > -1.5) {
                 ctx.fillStyle = "rgba(51, 65, 85, 0.45)";
                 ctx.beginPath();
                 ctx.ellipse(lx + sinY * 0.6, ly + 0.8, 2.1, 1.5, 0, 0, Math.PI * 2);
@@ -6001,7 +6137,7 @@
               }
             };
 
-            // Back limbs & short adult tail (when facing front)
+            // Per-limb 3D depth sorting: each side rotates around the torso independently!
             if (cosY >= 0) {
               ctx.fillStyle = "#f8fafc";
               ctx.strokeStyle = "#cbd5e1";
@@ -6010,11 +6146,10 @@
               ctx.ellipse(-sinY * 16, -5.5, 3.2, 2.8, 0, 0, Math.PI * 2);
               ctx.fill();
               ctx.stroke();
-            } else {
-              drawLeg(-1);
-              drawLeg(1);
-              drawArm(-1);
-              drawArm(1);
+            }
+            for (const side of [-1, 1]) {
+              if (legZ(side) < 0) drawLeg(side);
+              if (armZ(side) < 0) drawArm(side);
             }
 
             // Continuous heavy adult torso flowing seamlessly into thick column neck
@@ -6038,13 +6173,12 @@
               ctx.fill();
             }
 
-            // Front limbs or tail (depth-sorted by cosY)
-            if (cosY >= 0) {
-              drawLeg(-1);
-              drawLeg(1);
-              drawArm(-1);
-              drawArm(1);
-            } else {
+            // Front limbs & tail (per-limb 3D depth-sorted)
+            for (const side of [-1, 1]) {
+              if (legZ(side) >= 0) drawLeg(side);
+              if (armZ(side) >= 0) drawArm(side);
+            }
+            if (cosY < 0) {
               ctx.fillStyle = "#f8fafc";
               ctx.strokeStyle = "#cbd5e1";
               ctx.lineWidth = 0.9;
@@ -7583,6 +7717,7 @@
             jungleScene.opacity -= jungleScene.fastReset ? 0.085 : 0.025;
             if (jungleScene.opacity <= 0.01) {
               jungleScene = null;
+              releaseEffectClass("is-bananas");
             }
           }
         }
@@ -7591,17 +7726,95 @@
           ctx.save();
           ctx.globalAlpha = jungleScene.opacity;
 
-          // Step pendulum physics for all vines
-          const vineTips = [];
+          // Step pendulum physics for all vines + monkey (fixed per-frame with smooth pose blending)
+          const mk = jungleScene.monkey;
+          if (mk.bodyAngle === undefined) mk.bodyAngle = 0;
+          if (mk.airBlend === undefined) mk.airBlend = 0;
+
           for (let vIdx = 0; vIdx < jungleScene.vines.length; vIdx++) {
             const v = jungleScene.vines[vIdx];
             const alpha = -(0.32 / Math.max(90, v.len)) * Math.sin(v.theta) - 0.018 * v.omega;
             v.omega += alpha;
             v.theta += v.omega;
+          }
+          if (!mk.exited) {
+            if (mk.mode === "swing") {
+              const v = jungleScene.vines[mk.vineIdx];
+              if (v.theta < 0.22 && v.omega >= -0.002) v.omega += 0.00065;
+              const tipX = v.x + Math.sin(v.theta) * v.len;
+              const tipY = Math.cos(v.theta) * v.len;
+              const targetBodyAngle = -v.theta * 0.85;
+              mk.bodyAngle += (targetBodyAngle - mk.bodyAngle) * 0.22;
+              mk.airBlend += (0 - mk.airBlend) * 0.26;
+              mk.grabOffX = (mk.grabOffX || 0) * 0.84;
+              mk.grabOffY = (mk.grabOffY || 0) * 0.84;
+              mk.x = tipX - 18 * Math.sin(mk.bodyAngle) + mk.grabOffX;
+              mk.y = tipY + 18 * Math.cos(mk.bodyAngle) + mk.grabOffY;
 
+              if (v.theta > 0.30 && v.omega > 0.006) {
+                const nextIdx = mk.vineIdx + 1;
+                const tangentVx = Math.max(2.6, Math.cos(v.theta) * v.omega * v.len);
+                if (nextIdx < jungleScene.vines.length) {
+                  const nv = jungleScene.vines[nextIdx];
+                  const catchTheta = -0.22;
+                  const catchAngle = -catchTheta * 0.85;
+                  const targetX = nv.x + Math.sin(catchTheta) * nv.len - 18 * Math.sin(catchAngle);
+                  const targetY = Math.cos(catchTheta) * nv.len + 18 * Math.cos(catchAngle);
+                  const dx = Math.max(40, targetX - mk.x);
+                  const dy = targetY - mk.y;
+                  const g = 0.14;
+                  const frames = Math.max(20, Math.min(48, dx / Math.min(4.4, Math.max(3.1, tangentVx * 1.1))));
+                  mk.vx = dx / frames;
+                  mk.vy = (dy - 0.5 * g * frames * frames) / frames;
+                } else {
+                  const tangentSpeed = v.omega * v.len * 1.35;
+                  mk.vx = Math.min(5.2, Math.max(3.6, Math.cos(v.theta) * tangentSpeed));
+                  mk.vy = -Math.sin(v.theta) * tangentSpeed - 2.2;
+                }
+                mk.mode = "air";
+              }
+            } else {
+              mk.vy += 0.14;
+              mk.x += mk.vx;
+              mk.y += mk.vy;
+              const targetBodyAngle = Math.atan2(mk.vy, mk.vx) * 0.32;
+              mk.bodyAngle += (targetBodyAngle - mk.bodyAngle) * 0.22;
+              mk.airBlend += (1 - mk.airBlend) * 0.26;
+              const handX = mk.x + 18 * Math.sin(mk.bodyAngle);
+              const handY = mk.y - 18 * Math.cos(mk.bodyAngle);
+              const nextIdx = mk.vineIdx + 1;
+              if (nextIdx < jungleScene.vines.length) {
+                const nv = jungleScene.vines[nextIdx];
+                const nextTipX = nv.x + Math.sin(nv.theta) * nv.len;
+                const nextTipY = Math.cos(nv.theta) * nv.len;
+                if (
+                  handX >= nextTipX - 24 &&
+                  mk.vy > -0.8 &&
+                  (Math.hypot(handX - nextTipX, handY - nextTipY) < 30 || handX >= nextTipX - 4)
+                ) {
+                  mk.vineIdx = nextIdx;
+                  mk.mode = "swing";
+                  nv.theta = Math.atan2(handX - nv.x, Math.max(40, handY));
+                  const tangentOmega =
+                    (mk.vx * Math.cos(nv.theta) - mk.vy * Math.sin(nv.theta)) / Math.max(80, nv.len);
+                  nv.omega = Math.min(0.028, Math.max(0.012, tangentOmega));
+                  const newTipX = nv.x + Math.sin(nv.theta) * nv.len;
+                  const newTipY = Math.cos(nv.theta) * nv.len;
+                  const newAngle = -nv.theta * 0.85;
+                  mk.grabOffX = mk.x - (newTipX - 18 * Math.sin(newAngle));
+                  mk.grabOffY = mk.y - (newTipY + 18 * Math.cos(newAngle));
+                }
+              } else if (mk.x > width + 55 || mk.y > height + 55) {
+                mk.exited = true;
+              }
+            }
+          }
+
+          // Draw all vines
+          for (let vIdx = 0; vIdx < jungleScene.vines.length; vIdx++) {
+            const v = jungleScene.vines[vIdx];
             const tipX = v.x + Math.sin(v.theta) * v.len;
             const tipY = Math.cos(v.theta) * v.len;
-            vineTips.push({ x: tipX, y: tipY });
 
             ctx.strokeStyle = "#15803d";
             ctx.lineWidth = 3.2;
@@ -7631,89 +7844,16 @@
             ctx.fill();
           }
 
-          // Step monkey pendulum-swing & ballistic-release physics
-          const mk = jungleScene.monkey;
-          let bodyAngle = 0;
-
           if (!mk.exited) {
-            if (mk.mode === "swing") {
-              const v = jungleScene.vines[mk.vineIdx];
-              // Pump gently only through the bottom of the swing so it arcs naturally
-              if (v.theta < 0.22 && v.omega >= -0.002) v.omega += 0.00065;
-              const tip = vineTips[mk.vineIdx];
-              bodyAngle = -v.theta * 0.85;
-              mk.grabOffX = (mk.grabOffX || 0) * 0.72;
-              mk.grabOffY = (mk.grabOffY || 0) * 0.72;
-              // Lock gripping hand (0, -18) in rotated monkey space to the vine tip
-              mk.x = tip.x - 18 * Math.sin(bodyAngle) + mk.grabOffX;
-              mk.y = tip.y + 18 * Math.cos(bodyAngle) + mk.grabOffY;
-
-              // Release at forward upswing peak, aimed cleanly in a parabolic arc toward the next vine
-              if (v.theta > 0.30 && v.omega > 0.006) {
-                const nextIdx = mk.vineIdx + 1;
-                if (nextIdx < vineTips.length) {
-                  const nv = jungleScene.vines[nextIdx];
-                  const catchTheta = -0.22;
-                  const catchAngle = -catchTheta * 0.85;
-                  const targetX = nv.x + Math.sin(catchTheta) * nv.len - 18 * Math.sin(catchAngle);
-                  const targetY = Math.cos(catchTheta) * nv.len + 18 * Math.cos(catchAngle);
-                  const dx = Math.max(40, targetX - mk.x);
-                  const dy = targetY - mk.y;
-                  const g = 0.14;
-                  const frames = Math.max(20, Math.min(44, dx / 4.2));
-                  mk.vx = dx / frames;
-                  mk.vy = (dy - 0.5 * g * frames * frames) / frames;
-                } else {
-                  const tangentSpeed = v.omega * v.len * 1.35;
-                  mk.vx = Math.min(5.2, Math.max(3.6, Math.cos(v.theta) * tangentSpeed));
-                  mk.vy = -Math.sin(v.theta) * tangentSpeed - 2.2;
-                }
-                mk.mode = "air";
-              }
-            } else {
-              // Graceful ballistic projectile flight under gravity
-              mk.vy += 0.14;
-              mk.x += mk.vx;
-              mk.y += mk.vy;
-              bodyAngle = Math.atan2(mk.vy, mk.vx) * 0.32;
-
-              const handX = mk.x + 18 * Math.sin(bodyAngle);
-              const handY = mk.y - 18 * Math.cos(bodyAngle);
-
-              const nextIdx = mk.vineIdx + 1;
-              if (nextIdx < vineTips.length) {
-                const nextTip = vineTips[nextIdx];
-                if (
-                  handX >= nextTip.x - 24 &&
-                  mk.vy > -0.8 &&
-                  (Math.hypot(handX - nextTip.x, handY - nextTip.y) < 30 || handX >= nextTip.x - 4)
-                ) {
-                  // Grab the next vine seamlessly right when the reaching hand meets the tip
-                  mk.vineIdx = nextIdx;
-                  mk.mode = "swing";
-                  const nv = jungleScene.vines[nextIdx];
-                  nv.theta = Math.atan2(handX - nv.x, Math.max(40, handY));
-                  const tangentOmega =
-                    (mk.vx * Math.cos(nv.theta) - mk.vy * Math.sin(nv.theta)) / Math.max(80, nv.len);
-                  nv.omega = Math.min(0.028, Math.max(0.012, tangentOmega));
-                  const newTipX = nv.x + Math.sin(nv.theta) * nv.len;
-                  const newTipY = Math.cos(nv.theta) * nv.len;
-                  const newAngle = -nv.theta * 0.85;
-                  mk.grabOffX = mk.x - (newTipX - 18 * Math.sin(newAngle));
-                  mk.grabOffY = mk.y - (newTipY + 18 * Math.cos(newAngle));
-                }
-              } else if (mk.x > width + 55 || mk.y > height + 55) {
-                mk.exited = true;
-              }
-            }
-
+            const bodyAngle = mk.bodyAngle;
+            const airB = mk.airBlend;
             // Draw articulated friendly brown monkey
             ctx.save();
             ctx.translate(mk.x, mk.y);
             ctx.rotate(bodyAngle);
 
-            // Curly prehensile tail
-            const tailCurl = mk.mode === "air" ? -0.4 : 0.2;
+            // Curly prehensile tail (smoothly blended between swing and air)
+            const tailCurl = 0.2 * (1 - airB) + (-0.4) * airB;
             ctx.strokeStyle = "#78350f";
             ctx.lineWidth = 3;
             ctx.lineCap = "round";
@@ -7722,8 +7862,8 @@
             ctx.bezierCurveTo(-20, 14 + tailCurl * 10, -24, -4, -15, -7);
             ctx.stroke();
 
-            // Bent hind legs
-            const legKick = mk.mode === "air" ? 5 : Math.sin(bodyAngle * 3) * 4;
+            // Bent hind legs (smoothly blended)
+            const legKick = (Math.sin(bodyAngle * 3) * 4) * (1 - airB) + 5 * airB;
             ctx.strokeStyle = "#78350f";
             ctx.lineWidth = 3.6;
             ctx.beginPath();
@@ -7735,24 +7875,15 @@
             ctx.lineTo(5, 22 - legKick * 0.6);
             ctx.stroke();
 
-            // Arms (gripping vine when swinging, reaching forward in air)
+            // Arms (smoothly blended between vine grip and forward air reach)
             ctx.strokeStyle = "#78350f";
             ctx.lineWidth = 3.6;
-            if (mk.mode === "swing") {
-              ctx.beginPath();
-              ctx.moveTo(-4, -3);
-              ctx.lineTo(0, -18); // gripping hand locked to vine tip
-              ctx.moveTo(5, -2);
-              ctx.lineTo(14, -10); // forward reaching arm
-              ctx.stroke();
-            } else {
-              ctx.beginPath();
-              ctx.moveTo(-4, -3);
-              ctx.lineTo(11, -15);
-              ctx.moveTo(5, -2);
-              ctx.lineTo(14, -11);
-              ctx.stroke();
-            }
+            ctx.beginPath();
+            ctx.moveTo(-4, -3);
+            ctx.lineTo(11 * airB, -18 + 3 * airB);
+            ctx.moveTo(5, -2);
+            ctx.lineTo(14, -10 - airB);
+            ctx.stroke();
 
             // Furred torso & tan belly
             ctx.fillStyle = "#92400e";
@@ -7917,6 +8048,7 @@
             spidermanScene.opacity -= spidermanScene.fastReset ? 0.09 : 0.03;
             if (spidermanScene.opacity <= 0.01) {
               spidermanScene = null;
+              releaseEffectClass("is-spiderman");
             }
           }
         }
@@ -8344,6 +8476,7 @@
             easterGrass.opacity -= easterGrass.fastReset ? 0.09 : 0.022;
             if (easterGrass.opacity <= 0.01) {
               easterGrass = null;
+              if (!easterBunny) releaseEffectClass("is-easter");
             }
           }
           if (easterGrass) {
@@ -8366,6 +8499,7 @@
             easterBunny.opacity -= easterBunny.fastReset ? 0.09 : 0.03;
             if (easterBunny.opacity <= 0.01) {
               easterBunny = null;
+              if (!easterGrass) releaseEffectClass("is-easter");
             }
           }
         }
@@ -8742,11 +8876,18 @@
           ctx.restore();
         }
 
+        if (fireworksFinaleActive && fireworks.length === 0) {
+          fireworksFinaleActive = false;
+          releaseEffectClass("is-america");
+        }
+
         // Update & draw Santa + reindeer arc
         if (santaFlight) {
           santaFlight.progress += santaFlight.fastReset ? 0.045 : 1 / santaFlight.durationFrames;
           if (santaFlight.progress >= 1) {
             santaFlight = null;
+            releaseEffectClass("is-christmas");
+            for (const tr of trees) tr.fading = true;
           } else {
             drawSantaAndReindeer(santaFlight.progress);
           }
@@ -8937,6 +9078,11 @@
           ctx.fill();
         }
 
+        if (flowerFinaleActive && !flowers.some((f) => f.isFinale)) {
+          flowerFinaleActive = false;
+          releaseEffectClass("is-tiedye");
+        }
+
         // Update & draw butterflies
         for (let i = butterflies.length - 1; i >= 0; i--) {
           const b = butterflies[i];
@@ -8994,6 +9140,12 @@
                   b.entry.state = "landing";
                   b.entry.el.classList.remove("is-away");
                   b.entry.el.classList.add("is-landing");
+                  if (b.entry.landingTimer) clearTimeout(b.entry.landingTimer);
+                  const landedEntry = b.entry;
+                  landedEntry.landingTimer = setTimeout(() => {
+                    landedEntry.el.classList.remove("is-landing");
+                    landedEntry.landingTimer = null;
+                  }, 700);
                 }
                 if (b.entry.activeButterflies <= 0) {
                   b.entry.state = "intact";
