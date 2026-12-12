@@ -8009,6 +8009,11 @@
 
       animId = requestAnimationFrame(tick);
     })();
+    fetch("https://visitors.jpmuncks.workers.dev/visit", {
+      method: "POST",
+      mode: "cors",
+      keepalive: true,
+    }).catch(() => {});
   </script>
 </body>
 </html>

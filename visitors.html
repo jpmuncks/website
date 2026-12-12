@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Visitors</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      min-height: 100%;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background-color: #070a0f;
+      background-image:
+        radial-gradient(ellipse 65% 50% at 50% 0%, rgba(56, 189, 248, 0.08), transparent 70%),
+        radial-gradient(ellipse 60% 45% at 50% 100%, rgba(99, 102, 241, 0.06), transparent 75%);
+      color: #e2e8f0;
+      padding: 2.75rem 1.5rem 4rem;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1.15rem;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    h1 {
+      font-size: clamp(1.55rem, 4vw, 2.15rem);
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      color: #f8fafc;
+    }
+
+    .subtitle {
+      margin-top: 0.3rem;
+      font-size: 0.9rem;
+      color: rgba(148, 163, 184, 0.85);
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.45rem 0.85rem;
+      border-radius: 9999px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      background: rgba(255, 255, 255, 0.03);
+      color: #cbd5e1;
+      font-family: inherit;
+      font-size: 0.82rem;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.075);
+      border-color: rgba(224, 242, 254, 0.32);
+      color: #f8fafc;
+    }
+
+    .auth-box {
+      max-width: 420px;
+      margin: 4rem auto;
+      padding: 1.5rem;
+      border-radius: 1rem;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      background: rgba(255, 255, 255, 0.025);
+    }
+
+    .auth-box label {
+      display: block;
+      font-size: 0.88rem;
+      color: #cbd5e1;
+      margin-bottom: 0.55rem;
+    }
+
+    .auth-row {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .auth-row input {
+      flex: 1;
+      min-width: 0;
+      padding: 0.55rem 0.85rem;
+      border-radius: 9999px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(15, 23, 42, 0.75);
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 0.88rem;
+      outline: none;
+    }
+
+    .auth-row input:focus {
+      border-color: rgba(56, 189, 248, 0.55);
+    }
+
+    .auth-error {
+      margin-top: 0.65rem;
+      font-size: 0.82rem;
+      color: #fca5a5;
+    }
+
+    .globe-wrap {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 0.25rem auto 1.25rem;
+      background: transparent;
+      border: none;
+      touch-action: none;
+    }
+
+    #globe-canvas {
+      display: block;
+      width: min(440px, 92vw);
+      height: min(440px, 92vw);
+      cursor: grab;
+      background: transparent;
+      border: none;
+    }
+
+    #globe-canvas:active {
+      cursor: grabbing;
+    }
+
+    .globe-tooltip {
+      position: fixed;
+      pointer-events: none;
+      z-index: 30;
+      padding: 0.45rem 0.7rem;
+      border-radius: 0.6rem;
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      background: rgba(7, 10, 15, 0.92);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #f8fafc;
+      font-size: 0.78rem;
+      line-height: 1.4;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transition: opacity 0.14s ease;
+    }
+
+    .globe-tooltip.is-visible {
+      opacity: 1;
+    }
+
+    .status {
+      font-size: 0.9rem;
+      color: rgba(148, 163, 184, 0.85);
+      padding: 1.5rem 0;
+      text-align: center;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 1rem;
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      text-align: left;
+    }
+
+    th {
+      padding: 0.8rem 1rem;
+      font-size: 0.76rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: rgba(148, 163, 184, 0.78);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 0.75rem 1rem;
+      color: #cbd5e1;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+      vertical-align: top;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr {
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    tbody tr:hover {
+      background: rgba(56, 189, 248, 0.05);
+    }
+
+    .ip-cell {
+      font-variant-numeric: tabular-nums;
+      color: #f8fafc;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .ua-cell {
+      max-width: 260px;
+      color: rgba(148, 163, 184, 0.82);
+      word-break: break-word;
+    }
+
+    .time-cell {
+      white-space: nowrap;
+      color: rgba(148, 163, 184, 0.78);
+    }
+
+    @media (max-width: 600px) {
+      header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Visitors</h1>
+        <p class="subtitle" id="summary">Recent traffic &amp; visitor IP globe</p>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn" id="refresh-btn" hidden>Refresh</button>
+        <button type="button" class="btn" id="lock-btn" hidden>Lock</button>
+        <a href="/" class="btn">Home</a>
+      </div>
+    </header>
+
+    <form id="auth-form" class="auth-box" hidden>
+      <label for="key-input">Enter your <code>READ_KEY</code> to view visitor logs:</label>
+      <div class="auth-row">
+        <input id="key-input" type="password" placeholder="Secret key" autocomplete="current-password" required />
+        <button type="submit" class="btn">Unlock</button>
+      </div>
+      <p id="auth-error" class="auth-error" hidden></p>
+    </form>
+
+    <div id="dashboard" hidden>
+      <div class="globe-wrap">
+        <canvas id="globe-canvas" aria-label="Interactive 3D globe of visitor IPs"></canvas>
+      </div>
+      <div id="table-container" class="status">Loading…</div>
+    </div>
+  </div>
+
+  <div id="globe-tooltip" class="globe-tooltip" role="status"></div>
+
+  <script>
+    (() => {
+      const ENDPOINT = "https://visitors.jpmuncks.workers.dev/visits";
+      const STORAGE_KEY = "visitors_read_key";
+
+      const authForm = document.getElementById("auth-form");
+      const keyInput = document.getElementById("key-input");
+      const authError = document.getElementById("auth-error");
+      const dashboard = document.getElementById("dashboard");
+      const tableContainer = document.getElementById("table-container");
+      const summary = document.getElementById("summary");
+      const refreshBtn = document.getElementById("refresh-btn");
+      const lockBtn = document.getElementById("lock-btn");
+      const globeCanvas = document.getElementById("globe-canvas");
+      const tooltip = document.getElementById("globe-tooltip");
+      const ctx = globeCanvas.getContext("2d");
+
+      // Simplified continent outlines [lon, lat] for crisp dark-mode 3D globe
+      const CONTINENTS = [
+        // North America
+        [[-168,65],[-162,70],[-140,70],[-125,71],[-95,74],[-82,66],[-64,63],[-56,52],[-66,44],[-75,35],[-81,25],[-88,21],[-84,10],[-78,8],[-84,12],[-92,15],[-105,20],[-112,28],[-117,32],[-124,42],[-132,54],[-152,60],[-168,65]],
+        // Greenland
+        [[-52,60],[-42,60],[-22,70],[-18,81],[-45,83],[-68,77],[-54,68],[-52,60]],
+        // South America
+        [[-78,9],[-72,12],[-60,8],[-50,1],[-35,-6],[-38,-14],[-42,-23],[-52,-33],[-62,-41],[-68,-54],[-74,-52],[-73,-40],[-71,-20],[-81,-5],[-78,9]],
+        // Europe
+        [[-9,37],[-9,43],[-2,43],[-5,48],[2,51],[8,54],[6,60],[16,69],[28,71],[42,67],[60,68],[60,52],[46,45],[36,45],[28,41],[22,37],[16,38],[12,44],[5,43],[-5,36],[-9,37]],
+        // Africa
+        [[-17,15],[-13,28],[-6,36],[10,37],[25,32],[33,31],[43,12],[51,12],[40,-5],[35,-24],[20,-35],[15,-25],[12,-6],[8,4],[-8,5],[-17,15]],
+        // Asia
+        [[28,41],[36,36],[35,31],[44,13],[59,22],[67,24],[77,8],[88,22],[98,16],[104,2],[109,12],[120,24],[122,38],[130,42],[142,52],[160,60],[178,66],[165,70],[135,72],[105,76],[75,72],[60,68],[60,52],[46,45],[28,41]],
+        // Australia
+        [[114,-22],[122,-17],[132,-12],[142,-11],[146,-18],[153,-28],[150,-37],[140,-38],[130,-32],[115,-34],[114,-22]],
+        // UK & Japan accents
+        [[-6,50],[1,51],[-2,58],[-6,57],[-6,50]],
+        [[130,32],[136,34],[141,38],[145,44],[140,42],[135,36],[130,32]],
+      ];
+
+      // Country & major region centroids for plotting IPs when lat/lon aren't stored
+      const COUNTRY_COORDS = {
+        US:[39.8,-98.6],CA:[56.1,-106.3],MX:[23.6,-102.5],BR:[-14.2,-51.9],AR:[-38.4,-63.6],
+        CL:[-35.7,-71.5],CO:[4.6,-74.3],PE:[-9.2,-75.0],GB:[54.0,-2.5],IE:[53.4,-8.2],
+        FR:[46.2,2.2],DE:[51.2,10.4],ES:[40.5,-3.7],PT:[39.4,-8.2],IT:[41.9,12.6],
+        NL:[52.1,5.3],BE:[50.5,4.5],CH:[46.8,8.2],AT:[47.5,14.6],SE:[60.1,18.6],
+        NO:[60.5,8.5],FI:[61.9,25.7],DK:[56.3,9.5],PL:[51.9,19.1],CZ:[49.8,15.5],
+        UA:[48.4,31.2],RU:[61.5,105.3],TR:[38.9,35.2],GR:[39.1,21.8],RO:[45.9,25.0],
+        IL:[31.0,34.8],AE:[23.4,53.8],SA:[23.9,45.1],EG:[26.8,30.8],ZA:[-30.6,22.9],
+        NG:[9.1,8.7],KE:[-0.0,37.9],IN:[20.6,79.0],PK:[30.4,69.3],CN:[35.9,104.2],
+        JP:[36.2,138.3],KR:[35.9,127.8],TW:[23.7,121.0],HK:[22.3,114.2],SG:[1.35,103.8],
+        TH:[15.9,101.0],VN:[14.1,108.3],ID:[-0.8,113.9],PH:[12.9,121.8],MY:[4.2,101.9],
+        AU:[-25.3,133.8],NZ:[-40.9,174.9],
+      };
+
+      function resolveCoords(v) {
+        if (typeof v.lat === "number" && typeof v.lon === "number") return [v.lat, v.lon];
+        if (v.latitude && v.longitude) return [Number(v.latitude), Number(v.longitude)];
+        const c = COUNTRY_COORDS[(v.country || "").toUpperCase()];
+        return c || [38, -97];
+      }
+
+      let pins = [];
+      let rotLon = -95; // start facing North America
+      let rotLat = 22;
+      let targetLon = null;
+      let targetLat = null;
+      let velLon = 0.14;
+      let velLat = 0;
+      let dragging = false;
+      let lastX = 0;
+      let lastY = 0;
+      let screenPins = [];
+      let hoveredPin = null;
+
+      function sizeGlobe() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const css = globeCanvas.clientWidth || 420;
+        globeCanvas.width = Math.round(css * dpr);
+        globeCanvas.height = Math.round(css * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function project(lonDeg, latDeg, cx, cy, R) {
+        const lam = ((lonDeg - rotLon) * Math.PI) / 180;
+        const phi = (latDeg * Math.PI) / 180;
+        const phi0 = (rotLat * Math.PI) / 180;
+        const cosPhi = Math.cos(phi);
+        const sinPhi = Math.sin(phi);
+        const cosPhi0 = Math.cos(phi0);
+        const sinPhi0 = Math.sin(phi0);
+        const cosLam = Math.cos(lam);
+        const sinLam = Math.sin(lam);
+
+        const z = sinPhi0 * sinPhi + cosPhi0 * cosPhi * cosLam;
+        const x = cx + R * cosPhi * sinLam;
+        const y = cy - R * (cosPhi0 * sinPhi - sinPhi0 * cosPhi * cosLam);
+        return { x, y, z };
+      }
+
+      function drawGlobe(now) {
+        const css = globeCanvas.clientWidth || 420;
+        const cx = css / 2;
+        const cy = css / 2;
+        const R = css * 0.42;
+
+        ctx.clearRect(0, 0, css, css);
+
+        // Soft atmospheric halo blending seamlessly into #070a0f
+        const halo = ctx.createRadialGradient(cx, cy, R * 0.84, cx, cy, R * 1.18);
+        halo.addColorStop(0, "rgba(56, 189, 248, 0.14)");
+        halo.addColorStop(0.55, "rgba(56, 189, 248, 0.04)");
+        halo.addColorStop(1, "rgba(7, 10, 15, 0)");
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R * 1.18, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Dark-mode globe sphere
+        const sphereGrad = ctx.createRadialGradient(cx - R * 0.32, cy - R * 0.32, R * 0.1, cx, cy, R);
+        sphereGrad.addColorStop(0, "#111c2e");
+        sphereGrad.addColorStop(0.65, "#0a111d");
+        sphereGrad.addColorStop(1, "#060911");
+        ctx.fillStyle = sphereGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, 0, Math.PI * 2);
+        ctx.clip();
+
+        // Subtle graticule lines
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.07)";
+        ctx.lineWidth = 0.7;
+        for (let lat = -60; lat <= 60; lat += 30) {
+          ctx.beginPath();
+          let started = false;
+          for (let lon = -180; lon <= 180; lon += 6) {
+            const p = project(lon, lat, cx, cy, R);
+            if (p.z > 0) {
+              if (!started) { ctx.moveTo(p.x, p.y); started = true; }
+              else ctx.lineTo(p.x, p.y);
+            } else {
+              started = false;
+            }
+          }
+          ctx.stroke();
+        }
+        for (let lon = -150; lon <= 180; lon += 30) {
+          ctx.beginPath();
+          let started = false;
+          for (let lat = -84; lat <= 84; lat += 6) {
+            const p = project(lon, lat, cx, cy, R);
+            if (p.z > 0) {
+              if (!started) { ctx.moveTo(p.x, p.y); started = true; }
+              else ctx.lineTo(p.x, p.y);
+            } else {
+              started = false;
+            }
+          }
+          ctx.stroke();
+        }
+
+        // Continents (clip-safe front-hemisphere projection)
+        ctx.fillStyle = "rgba(30, 41, 59, 0.72)";
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.24)";
+        ctx.lineWidth = 1;
+        for (const poly of CONTINENTS) {
+          const pts = poly.map(([lo, la]) => project(lo, la, cx, cy, R));
+          if (pts.every((p) => p.z <= -0.15)) continue;
+          ctx.beginPath();
+          let moved = false;
+          for (let i = 0; i < pts.length; i++) {
+            const p = pts[i];
+            if (p.z < 0) {
+              // Clamp horizon points smoothly to sphere limb
+              const dx = p.x - cx;
+              const dy = p.y - cy;
+              const d = Math.hypot(dx, dy) || 1;
+              const lx = cx + (dx / d) * R;
+              const ly = cy + (dy / d) * R;
+              if (!moved) { ctx.moveTo(lx, ly); moved = true; }
+              else ctx.lineTo(lx, ly);
+            } else {
+              if (!moved) { ctx.moveTo(p.x, p.y); moved = true; }
+              else ctx.lineTo(p.x, p.y);
+            }
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // Subtle specular rim light
+        ctx.strokeStyle = "rgba(186, 230, 253, 0.14)";
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R - 0.5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // Plot visitor IP pins on the visible hemisphere
+        screenPins = [];
+        const pulse = (now * 0.0022) % 1;
+        for (const pin of pins) {
+          const p = project(pin.lon, pin.lat, cx, cy, R);
+          if (p.z <= 0.04) continue;
+          const fade = Math.min(1, p.z * 3.5);
+          screenPins.push({ ...pin, sx: p.x, sy: p.y });
+
+          // Expanding pulse ring
+          const ringR = 4 + pulse * 11;
+          ctx.strokeStyle = `rgba(56, 189, 248, ${(1 - pulse) * 0.55 * fade})`;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, ringR, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Glowing pin core
+          const isHot = hoveredPin && hoveredPin.ip === pin.ip;
+          ctx.fillStyle = isHot ? "#fde047" : `rgba(56, 189, 248, ${0.95 * fade})`;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, isHot ? 4.6 : 3.4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = `rgba(255, 255, 255, ${0.9 * fade})`;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 1.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function tickGlobe(now) {
+        if (!dragging) {
+          if (targetLon !== null && targetLat !== null) {
+            let dLon = ((targetLon - rotLon + 540) % 360) - 180;
+            const dLat = targetLat - rotLat;
+            rotLon += dLon * 0.12;
+            rotLat += dLat * 0.12;
+            if (Math.abs(dLon) < 0.3 && Math.abs(dLat) < 0.3) {
+              targetLon = null;
+              targetLat = null;
+            }
+          } else {
+            rotLon += velLon;
+            rotLat = Math.max(-65, Math.min(65, rotLat + velLat));
+            velLon = velLon * 0.96 + 0.14 * 0.04;
+            velLat *= 0.92;
+          }
+        }
+        drawGlobe(now);
+        requestAnimationFrame(tickGlobe);
+      }
+
+      globeCanvas.addEventListener("pointerdown", (e) => {
+        dragging = true;
+        targetLon = null;
+        targetLat = null;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        globeCanvas.setPointerCapture(e.pointerId);
+      });
+
+      window.addEventListener("pointermove", (e) => {
+        if (dragging) {
+          const dx = e.clientX - lastX;
+          const dy = e.clientY - lastY;
+          lastX = e.clientX;
+          lastY = e.clientY;
+          velLon = -dx * 0.35;
+          velLat = dy * 0.32;
+          rotLon += velLon;
+          rotLat = Math.max(-65, Math.min(65, rotLat + velLat));
+          tooltip.classList.remove("is-visible");
+          return;
+        }
+
+        const rect = globeCanvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        let hit = null;
+        let best = 14;
+        for (const sp of screenPins) {
+          const d = Math.hypot(sp.sx - mx, sp.sy - my);
+          if (d < best) {
+            best = d;
+            hit = sp;
+          }
+        }
+        hoveredPin = hit;
+        if (hit) {
+          tooltip.textContent = `${hit.ip} • ${hit.label} (${hit.count})`;
+          tooltip.style.left = `${e.clientX + 12}px`;
+          tooltip.style.top = `${e.clientY - 12}px`;
+          tooltip.classList.add("is-visible");
+        } else {
+          tooltip.classList.remove("is-visible");
+        }
+      });
+
+      window.addEventListener("pointerup", () => {
+        dragging = false;
+      });
+
+      function buildPins(visits) {
+        const grouped = new Map();
+        for (const v of visits) {
+          const [lat, lon] = resolveCoords(v);
+          const loc = [v.city, v.region, v.country].filter(Boolean).join(", ") || "Unknown";
+          const k = `${v.ip}|${loc}`;
+          if (!grouped.has(k)) {
+            grouped.set(k, { ip: v.ip || "unknown", label: loc, lat, lon, count: 1 });
+          } else {
+            grouped.get(k).count += 1;
+          }
+        }
+        pins = Array.from(grouped.values());
+      }
+
+      function renderTable(visits) {
+        if (!Array.isArray(visits) || visits.length === 0) {
+          tableContainer.className = "status";
+          tableContainer.textContent = "No visits logged yet.";
+          return;
+        }
+
+        const wrap = document.createElement("div");
+        wrap.className = "table-wrap";
+        const table = document.createElement("table");
+        const thead = document.createElement("thead");
+        const headRow = document.createElement("tr");
+        for (const h of ["IP Address", "Location", "User Agent", "Time"]) {
+          const th = document.createElement("th");
+          th.textContent = h;
+          headRow.appendChild(th);
+        }
+        thead.appendChild(headRow);
+        table.appendChild(thead);
+
+        const tbody = document.createElement("tbody");
+        for (const v of visits) {
+          const tr = document.createElement("tr");
+          const [lat, lon] = resolveCoords(v);
+          tr.addEventListener("click", () => {
+            targetLon = lon;
+            targetLat = lat;
+          });
+
+          const tdIp = document.createElement("td");
+          tdIp.className = "ip-cell";
+          tdIp.textContent = v.ip || "unknown";
+
+          const tdLoc = document.createElement("td");
+          tdLoc.textContent = [v.city, v.region, v.country].filter(Boolean).join(", ") || "—";
+
+          const tdUa = document.createElement("td");
+          tdUa.className = "ua-cell";
+          tdUa.textContent = v.userAgent || "—";
+
+          const tdTime = document.createElement("td");
+          tdTime.className = "time-cell";
+          if (v.createdAt) {
+            const d = new Date(v.createdAt);
+            tdTime.textContent = Number.isNaN(d.getTime())
+              ? v.createdAt
+              : d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+          } else {
+            tdTime.textContent = "—";
+          }
+
+          tr.append(tdIp, tdLoc, tdUa, tdTime);
+          tbody.appendChild(tr);
+        }
+
+        table.appendChild(tbody);
+        wrap.appendChild(table);
+        tableContainer.className = "";
+        tableContainer.replaceChildren(wrap);
+      }
+
+      async function loadVisits(key) {
+        authError.hidden = true;
+        try {
+          const res = await fetch(`${ENDPOINT}?key=${encodeURIComponent(key)}`, { cache: "no-store" });
+          if (res.status === 401) {
+            sessionStorage.removeItem(STORAGE_KEY);
+            authForm.hidden = false;
+            dashboard.hidden = true;
+            refreshBtn.hidden = true;
+            lockBtn.hidden = true;
+            authError.textContent = "Incorrect key. Please try again.";
+            authError.hidden = false;
+            return;
+          }
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const visits = await res.json();
+          sessionStorage.setItem(STORAGE_KEY, key);
+
+          authForm.hidden = true;
+          dashboard.hidden = false;
+          refreshBtn.hidden = false;
+          lockBtn.hidden = false;
+
+          const uniqueIps = new Set(visits.map((v) => v.ip)).size;
+          summary.textContent = `${visits.length} visits • ${uniqueIps} unique IPs`;
+
+          sizeGlobe();
+          buildPins(visits);
+          renderTable(visits);
+        } catch (err) {
+          tableContainer.className = "status";
+          tableContainer.textContent = `Could not load visits (${err.message}).`;
+        }
+      }
+
+      authForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const k = keyInput.value.trim();
+        if (k) loadVisits(k);
+      });
+
+      refreshBtn.addEventListener("click", () => {
+        const k = sessionStorage.getItem(STORAGE_KEY);
+        if (k) loadVisits(k);
+      });
+
+      lockBtn.addEventListener("click", () => {
+        sessionStorage.removeItem(STORAGE_KEY);
+        keyInput.value = "";
+        dashboard.hidden = true;
+        refreshBtn.hidden = true;
+        lockBtn.hidden = true;
+        authForm.hidden = false;
+        summary.textContent = "Recent traffic & visitor IP globe";
+      });
+
+      window.addEventListener("resize", sizeGlobe);
+      sizeGlobe();
+      requestAnimationFrame(tickGlobe);
+
+      const saved = sessionStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        loadVisits(saved);
+      } else {
+        authForm.hidden = false;
+      }
+    })();
+  </script>
+</body>
+</html>
