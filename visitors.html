@@ -150,8 +150,8 @@
 
     #globe-canvas {
       display: block;
-      width: min(440px, 92vw);
-      height: min(440px, 92vw);
+      width: min(480px, 92vw);
+      height: min(480px, 92vw);
       cursor: grab;
       background: transparent;
       border: none;
@@ -294,6 +294,8 @@
 
   <div id="globe-tooltip" class="globe-tooltip" role="status"></div>
 
+  <script src="https://cdn.jsdelivr.net/npm/d3-geo@3/dist/d3-geo.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
   <script>
     (() => {
       const ENDPOINT = "https://visitors.jpmuncks.workers.dev/visits";
@@ -311,26 +313,19 @@
       const tooltip = document.getElementById("globe-tooltip");
       const ctx = globeCanvas.getContext("2d");
 
-      // Simplified continent outlines [lon, lat] for crisp dark-mode 3D globe
-      const CONTINENTS = [
-        // North America
-        [[-168,65],[-162,70],[-140,70],[-125,71],[-95,74],[-82,66],[-64,63],[-56,52],[-66,44],[-75,35],[-81,25],[-88,21],[-84,10],[-78,8],[-84,12],[-92,15],[-105,20],[-112,28],[-117,32],[-124,42],[-132,54],[-152,60],[-168,65]],
-        // Greenland
-        [[-52,60],[-42,60],[-22,70],[-18,81],[-45,83],[-68,77],[-54,68],[-52,60]],
-        // South America
-        [[-78,9],[-72,12],[-60,8],[-50,1],[-35,-6],[-38,-14],[-42,-23],[-52,-33],[-62,-41],[-68,-54],[-74,-52],[-73,-40],[-71,-20],[-81,-5],[-78,9]],
-        // Europe
-        [[-9,37],[-9,43],[-2,43],[-5,48],[2,51],[8,54],[6,60],[16,69],[28,71],[42,67],[60,68],[60,52],[46,45],[36,45],[28,41],[22,37],[16,38],[12,44],[5,43],[-5,36],[-9,37]],
-        // Africa
-        [[-17,15],[-13,28],[-6,36],[10,37],[25,32],[33,31],[43,12],[51,12],[40,-5],[35,-24],[20,-35],[15,-25],[12,-6],[8,4],[-8,5],[-17,15]],
-        // Asia
-        [[28,41],[36,36],[35,31],[44,13],[59,22],[67,24],[77,8],[88,22],[98,16],[104,2],[109,12],[120,24],[122,38],[130,42],[142,52],[160,60],[178,66],[165,70],[135,72],[105,76],[75,72],[60,68],[60,52],[46,45],[28,41]],
-        // Australia
-        [[114,-22],[122,-17],[132,-12],[142,-11],[146,-18],[153,-28],[150,-37],[140,-38],[130,-32],[115,-34],[114,-22]],
-        // UK & Japan accents
-        [[-6,50],[1,51],[-2,58],[-6,57],[-6,50]],
-        [[130,32],[136,34],[141,38],[145,44],[140,42],[135,36],[130,32]],
-      ];
+      let landGeo = null;
+      let bordersGeo = null;
+      const graticule = window.d3 ? d3.geoGraticule10() : null;
+      const projection = window.d3 ? d3.geoOrthographic().clipAngle(90) : null;
+
+      fetch("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((world) => {
+          if (!world || !window.topojson) return;
+          landGeo = topojson.feature(world, world.objects.land);
+          bordersGeo = topojson.mesh(world, world.objects.countries, (a, b) => a !== b);
+        })
+        .catch(() => {});
 
       // Country & major region centroids for plotting IPs when lat/lon aren't stored
       const COUNTRY_COORDS = {
@@ -375,152 +370,109 @@
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
 
-      function project(lonDeg, latDeg, cx, cy, R) {
-        const lam = ((lonDeg - rotLon) * Math.PI) / 180;
-        const phi = (latDeg * Math.PI) / 180;
-        const phi0 = (rotLat * Math.PI) / 180;
-        const cosPhi = Math.cos(phi);
-        const sinPhi = Math.sin(phi);
-        const cosPhi0 = Math.cos(phi0);
-        const sinPhi0 = Math.sin(phi0);
-        const cosLam = Math.cos(lam);
-        const sinLam = Math.sin(lam);
-
-        const z = sinPhi0 * sinPhi + cosPhi0 * cosPhi * cosLam;
-        const x = cx + R * cosPhi * sinLam;
-        const y = cy - R * (cosPhi0 * sinPhi - sinPhi0 * cosPhi * cosLam);
-        return { x, y, z };
-      }
-
       function drawGlobe(now) {
-        const css = globeCanvas.clientWidth || 420;
+        const css = globeCanvas.clientWidth || 440;
         const cx = css / 2;
         const cy = css / 2;
-        const R = css * 0.42;
+        const R = css * 0.43;
 
         ctx.clearRect(0, 0, css, css);
 
         // Soft atmospheric halo blending seamlessly into #070a0f
-        const halo = ctx.createRadialGradient(cx, cy, R * 0.84, cx, cy, R * 1.18);
+        const halo = ctx.createRadialGradient(cx, cy, R * 0.85, cx, cy, R * 1.16);
         halo.addColorStop(0, "rgba(56, 189, 248, 0.14)");
         halo.addColorStop(0.55, "rgba(56, 189, 248, 0.04)");
         halo.addColorStop(1, "rgba(7, 10, 15, 0)");
         ctx.fillStyle = halo;
         ctx.beginPath();
-        ctx.arc(cx, cy, R * 1.18, 0, Math.PI * 2);
+        ctx.arc(cx, cy, R * 1.16, 0, Math.PI * 2);
         ctx.fill();
 
-        // Dark-mode globe sphere
-        const sphereGrad = ctx.createRadialGradient(cx - R * 0.32, cy - R * 0.32, R * 0.1, cx, cy, R);
-        sphereGrad.addColorStop(0, "#111c2e");
-        sphereGrad.addColorStop(0.65, "#0a111d");
-        sphereGrad.addColorStop(1, "#060911");
+        // Dark-mode globe ocean sphere
+        const sphereGrad = ctx.createRadialGradient(cx - R * 0.32, cy - R * 0.32, R * 0.08, cx, cy, R);
+        sphereGrad.addColorStop(0, "#101b2d");
+        sphereGrad.addColorStop(0.65, "#09101c");
+        sphereGrad.addColorStop(1, "#05080f");
         ctx.fillStyle = sphereGrad;
         ctx.beginPath();
         ctx.arc(cx, cy, R, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(cx, cy, R, 0, Math.PI * 2);
-        ctx.clip();
+        if (projection) {
+          projection.translate([cx, cy]).scale(R).rotate([-rotLon, -rotLat]);
+          const path = d3.geoPath(projection, ctx);
 
-        // Subtle graticule lines
-        ctx.strokeStyle = "rgba(148, 163, 184, 0.07)";
-        ctx.lineWidth = 0.7;
-        for (let lat = -60; lat <= 60; lat += 30) {
+          // Subtle graticule grid
           ctx.beginPath();
-          let started = false;
-          for (let lon = -180; lon <= 180; lon += 6) {
-            const p = project(lon, lat, cx, cy, R);
-            if (p.z > 0) {
-              if (!started) { ctx.moveTo(p.x, p.y); started = true; }
-              else ctx.lineTo(p.x, p.y);
-            } else {
-              started = false;
-            }
-          }
+          path(graticule);
+          ctx.strokeStyle = "rgba(148, 163, 184, 0.065)";
+          ctx.lineWidth = 0.6;
           ctx.stroke();
-        }
-        for (let lon = -150; lon <= 180; lon += 30) {
-          ctx.beginPath();
-          let started = false;
-          for (let lat = -84; lat <= 84; lat += 6) {
-            const p = project(lon, lat, cx, cy, R);
-            if (p.z > 0) {
-              if (!started) { ctx.moveTo(p.x, p.y); started = true; }
-              else ctx.lineTo(p.x, p.y);
-            } else {
-              started = false;
-            }
+
+          // High-definition filled land & coastlines
+          if (landGeo) {
+            ctx.beginPath();
+            path(landGeo);
+            ctx.fillStyle = "#132033";
+            ctx.fill();
+            ctx.strokeStyle = "rgba(56, 189, 248, 0.28)";
+            ctx.lineWidth = 0.85;
+            ctx.stroke();
           }
-          ctx.stroke();
+
+          // Crisp internal country borders
+          if (bordersGeo) {
+            ctx.beginPath();
+            path(bordersGeo);
+            ctx.strokeStyle = "rgba(148, 163, 184, 0.16)";
+            ctx.lineWidth = 0.55;
+            ctx.stroke();
+          }
         }
 
-        // Continents (clip-safe front-hemisphere projection)
-        ctx.fillStyle = "rgba(30, 41, 59, 0.72)";
-        ctx.strokeStyle = "rgba(56, 189, 248, 0.24)";
-        ctx.lineWidth = 1;
-        for (const poly of CONTINENTS) {
-          const pts = poly.map(([lo, la]) => project(lo, la, cx, cy, R));
-          if (pts.every((p) => p.z <= -0.15)) continue;
-          ctx.beginPath();
-          let moved = false;
-          for (let i = 0; i < pts.length; i++) {
-            const p = pts[i];
-            if (p.z < 0) {
-              // Clamp horizon points smoothly to sphere limb
-              const dx = p.x - cx;
-              const dy = p.y - cy;
-              const d = Math.hypot(dx, dy) || 1;
-              const lx = cx + (dx / d) * R;
-              const ly = cy + (dy / d) * R;
-              if (!moved) { ctx.moveTo(lx, ly); moved = true; }
-              else ctx.lineTo(lx, ly);
-            } else {
-              if (!moved) { ctx.moveTo(p.x, p.y); moved = true; }
-              else ctx.lineTo(p.x, p.y);
-            }
-          }
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
-        }
-
-        // Subtle specular rim light
-        ctx.strokeStyle = "rgba(186, 230, 253, 0.14)";
-        ctx.lineWidth = 1.1;
+        // Subtle atmospheric rim highlight
+        ctx.strokeStyle = "rgba(186, 230, 253, 0.13)";
+        ctx.lineWidth = 1.0;
         ctx.beginPath();
         ctx.arc(cx, cy, R - 0.5, 0, Math.PI * 2);
         ctx.stroke();
-        ctx.restore();
 
         // Plot visitor IP pins on the visible hemisphere
         screenPins = [];
         const pulse = (now * 0.0022) % 1;
         for (const pin of pins) {
-          const p = project(pin.lon, pin.lat, cx, cy, R);
-          if (p.z <= 0.04) continue;
-          const fade = Math.min(1, p.z * 3.5);
-          screenPins.push({ ...pin, sx: p.x, sy: p.y });
+          let sx, sy, fade;
+          if (projection && window.d3) {
+            const dist = d3.geoDistance([pin.lon, pin.lat], [rotLon, rotLat]);
+            if (dist >= Math.PI / 2 - 0.03) continue;
+            const pt = projection([pin.lon, pin.lat]);
+            if (!pt) continue;
+            sx = pt[0];
+            sy = pt[1];
+            fade = Math.min(1, (Math.PI / 2 - dist) * 3.2);
+          } else {
+            continue;
+          }
+
+          screenPins.push({ ...pin, sx, sy });
 
           // Expanding pulse ring
           const ringR = 4 + pulse * 11;
           ctx.strokeStyle = `rgba(56, 189, 248, ${(1 - pulse) * 0.55 * fade})`;
           ctx.lineWidth = 1.2;
           ctx.beginPath();
-          ctx.arc(p.x, p.y, ringR, 0, Math.PI * 2);
+          ctx.arc(sx, sy, ringR, 0, Math.PI * 2);
           ctx.stroke();
 
           // Glowing pin core
           const isHot = hoveredPin && hoveredPin.ip === pin.ip;
           ctx.fillStyle = isHot ? "#fde047" : `rgba(56, 189, 248, ${0.95 * fade})`;
           ctx.beginPath();
-          ctx.arc(p.x, p.y, isHot ? 4.6 : 3.4, 0, Math.PI * 2);
+          ctx.arc(sx, sy, isHot ? 4.6 : 3.4, 0, Math.PI * 2);
           ctx.fill();
           ctx.fillStyle = `rgba(255, 255, 255, ${0.9 * fade})`;
           ctx.beginPath();
-          ctx.arc(p.x, p.y, 1.3, 0, Math.PI * 2);
+          ctx.arc(sx, sy, 1.3, 0, Math.PI * 2);
           ctx.fill();
         }
       }
