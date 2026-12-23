@@ -32,7 +32,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Space+Grotesk:wght@500;600&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Plus+Jakarta+Sans:wght@500;600;700&family=Space+Grotesk:wght@500;600&display=swap"
     rel="stylesheet"
   />
   <style>
@@ -514,6 +514,53 @@
       transition: opacity 0.22s ease-out;
     }
 
+    /* Google Antigravity */
+    body[data-effect="antigravity"] .char {
+      clip-path: none;
+      transition:
+        opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 0.65s ease,
+        letter-spacing 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    body[data-effect="antigravity"] .char::after {
+      animation: none;
+      background: none;
+      color: var(--ag-color, #4285F4);
+      -webkit-background-clip: initial;
+      background-clip: initial;
+      opacity: 0;
+      transition:
+        opacity 0.95s ease-out,
+        color 0.28s ease-out;
+    }
+    body[data-effect="antigravity"] .char.is-antigravity {
+      font-family: "Product Sans", "Google Sans", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      transform: translateY(-4px) scale(1.06);
+      filter: drop-shadow(0 0 14px var(--ag-glow, rgba(66, 133, 244, 0.45)));
+      transition:
+        opacity 0.24s ease-out,
+        transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 0.35s ease,
+        letter-spacing 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    body[data-effect="antigravity"] .char.is-antigravity::after {
+      opacity: 1;
+      transition:
+        opacity 0.22s ease-out,
+        color 0.24s ease-out;
+    }
+    body[data-effect="antigravity"] .char.is-antigravity-hidden {
+      opacity: 0;
+      transition: opacity 0.14s ease-out;
+    }
+    body[data-effect="antigravity"] .char.is-antigravity-hidden::after {
+      opacity: 0;
+      transition: opacity 0.14s ease-out;
+    }
+
     .char.is-fast-reset,
     .char.is-fast-reset::after {
       transition-duration: 0.22s !important;
@@ -826,6 +873,18 @@
     <button
       type="button"
       class="dock-btn"
+      data-effect-btn="antigravity"
+      aria-label="Google Antigravity effect"
+      aria-pressed="false"
+      title="Google Antigravity"
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4.2 19.6c1.6-3.2 4.1-14.6 7.8-14.6s6.2 11.4 7.8 14.6c-1.8-.9-3.6-2.9-4.7-4.8-1.1-1.9-1.9-3.4-3.1-3.4s-2 1.5-3.1 3.4c-1.1 1.9-2.9 3.9-4.7 4.8Z" />
+      </svg>
+    </button>
+    <button
+      type="button"
+      class="dock-btn"
       data-effect-btn="clock"
       aria-label="Alarm clock 8-segment LED effect"
       aria-pressed="false"
@@ -998,6 +1057,7 @@
         "spiderman",
         "constellations",
         "sakura",
+        "antigravity",
         "clock",
         "easter",
         "ocean",
@@ -1014,7 +1074,7 @@
       let meteorFinaleActive = false;
       let fireworksFinaleActive = false;
 
-      // Unified Effect Lifecycle Contract (all 17 effects):
+      // Unified Effect Lifecycle Contract (all 18 effects):
       // 1. On letter hover: return early if isEffectFinaleActive(effect); apply letter class/effect and schedule revert.
       // 2. When all letters are active: trigger finale (if any), call holdEffectLetters(timerKey) so letters stay styled.
       // 3. On finale end: call releaseEffectClass(cls) so all letters revert cleanly to baseline.
@@ -1037,6 +1097,7 @@
           case "chairs": return chairFusion !== null;
           case "ice": return iceScene !== null;
           case "walle": return walleScene !== null;
+          case "antigravity": return antigravityScene !== null;
           default: return false;
         }
       }
@@ -1079,6 +1140,7 @@
             "clockTimer",
             "iceTimer",
             "walleTimer",
+            "antigravityTimer",
             "embersTimer",
             "embersRestoreTimer",
           ]) {
@@ -1096,6 +1158,7 @@
           entry.activeButterflies = 0;
           entry.balloonActive = false;
           entry.chairActive = false;
+          entry.agColorIdx = -1;
           entry.el.classList.add("is-fast-reset");
           entry.el.classList.remove(
             "is-away",
@@ -1118,6 +1181,8 @@
             "is-ice",
             "is-walle",
             "is-eve",
+            "is-antigravity",
+            "is-antigravity-hidden",
             "is-embers",
             "is-burned"
           );
@@ -1251,6 +1316,13 @@
         for (const wp of walleMotes) {
           wp.fastReset = true;
         }
+        if (antigravityScene) {
+          antigravityScene.fading = true;
+          antigravityScene.fastReset = true;
+        }
+        for (const ap of antigravityMotes) {
+          ap.fastReset = true;
+        }
         for (const cf of confetti) {
           cf.fastReset = true;
         }
@@ -1325,6 +1397,9 @@
             lastSakuraAt: 0,
             oceanTimer: null,
             lastBubbleAt: 0,
+            antigravityTimer: null,
+            agColorIdx: -1,
+            lastAgMoteAt: 0,
             embersTimer: null,
             embersRestoreTimer: null,
             lastEmberAt: 0,
@@ -1447,6 +1522,14 @@
       let walleScene = null;
       let walleCooldownUntil = 0;
       const walleMotes = [];
+      let antigravityScene = null;
+      const antigravityMotes = [];
+      const AG_GOOGLE_COLORS = [
+        { name: "blue", hex: "#4285F4", glow: "rgba(66, 133, 244, 0.52)", rgb: [66, 133, 244] },
+        { name: "red", hex: "#EA4335", glow: "rgba(234, 67, 53, 0.50)", rgb: [234, 67, 53] },
+        { name: "yellow", hex: "#FBBC05", glow: "rgba(251, 188, 5, 0.48)", rgb: [251, 188, 5] },
+        { name: "green", hex: "#34A853", glow: "rgba(52, 168, 83, 0.50)", rgb: [52, 168, 83] },
+      ];
       const confetti = [];
       let confettiCooldownUntil = 0;
       const fireworks = [];
@@ -2608,6 +2691,679 @@
         "#f472b6",
         "#f8fafc",
       ];
+
+      function pickAntigravityColor(entry) {
+        return entry.index % AG_GOOGLE_COLORS.length;
+      }
+
+      // Reusable offscreen buffer for continuous relativistic GW strain field (60fps volumetric waves)
+      let agWaveCanvas = null;
+      let agWaveCtx = null;
+      let agWaveImg = null;
+
+      function traceAntigravityLogoPath(targetCtx, cx, cy, size) {
+        // Iteration 3: Official Google Antigravity mark — smooth continuous width,
+        // softly arched dome, gently flaring rounded legs, and balanced U-hollow.
+        const s = size / 240;
+        targetCtx.save();
+        targetCtx.translate(cx, cy);
+        targetCtx.scale(s, s);
+        targetCtx.beginPath();
+        targetCtx.moveTo(0, -90);
+        // Smooth right outer edge descending with graceful organic flare
+        targetCtx.bezierCurveTo(38, -90, 58, -50, 74, 2);
+        targetCtx.bezierCurveTo(88, 46, 108, 78, 110, 92);
+        targetCtx.bezierCurveTo(112, 103, 101, 107, 89, 100);
+        targetCtx.bezierCurveTo(72, 90, 56, 62, 42, 38);
+        // Balanced, softly rounded inner arch hollow
+        targetCtx.bezierCurveTo(28, 14, 15, 0, 0, 0);
+        targetCtx.bezierCurveTo(-15, 0, -28, 14, -42, 38);
+        // Left side mirrored seamlessly
+        targetCtx.bezierCurveTo(-56, 62, -72, 90, -89, 100);
+        targetCtx.bezierCurveTo(-101, 107, -112, 103, -110, 92);
+        targetCtx.bezierCurveTo(-108, 78, -88, 46, -74, 2);
+        targetCtx.bezierCurveTo(-58, -50, -38, -90, 0, -90);
+        targetCtx.closePath();
+        targetCtx.restore();
+      }
+
+      function drawAntigravityLogo(cx, cy, size, alpha, time, waveGlow = 0) {
+        if (alpha <= 0.01 || size <= 2) return;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+
+        // Subtle, clean ambient color halo behind the logo
+        const haloR = size * (0.94 + 0.04 * Math.sin(time * 0.05) + waveGlow * 0.12);
+        const halo = ctx.createRadialGradient(cx, cy - size * 0.02, size * 0.06, cx, cy, haloR);
+        halo.addColorStop(0, "rgba(49, 134, 255, 0.22)");
+        halo.addColorStop(0.5, "rgba(66, 133, 244, 0.08)");
+        halo.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(cx, cy, haloR, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.save();
+        traceAntigravityLogoPath(ctx, cx, cy, size);
+        ctx.clip();
+
+        const half = size * 0.56;
+        // Silky luminous Google Blue base spanning the arch & feet
+        const baseBlue = ctx.createLinearGradient(cx - half * 0.4, cy - half * 0.3, cx + half * 0.4, cy + half * 0.9);
+        baseBlue.addColorStop(0, "#4285F4");
+        baseBlue.addColorStop(0.5, "#3186FF");
+        baseBlue.addColorStop(1, "#2A7BF6");
+        ctx.fillStyle = baseBlue;
+        ctx.fillRect(cx - half * 1.15, cy - half * 1.15, half * 2.3, half * 2.3);
+
+        // Crisp emerald-green sweep on the upper-right flank
+        const greenMesh = ctx.createRadialGradient(
+          cx + size * 0.22, cy - size * 0.18, size * 0.03,
+          cx + size * 0.20, cy - size * 0.14, size * 0.45
+        );
+        greenMesh.addColorStop(0, "rgba(0, 196, 100, 0.98)");
+        greenMesh.addColorStop(0.5, "rgba(52, 168, 83, 0.72)");
+        greenMesh.addColorStop(1, "rgba(52, 168, 83, 0)");
+        ctx.fillStyle = greenMesh;
+        ctx.fillRect(cx - half * 1.15, cy - half * 1.15, half * 2.3, half * 2.3);
+
+        // Pure warm golden yellow along the upper-left flank
+        const yellowMesh = ctx.createRadialGradient(
+          cx - size * 0.24, cy - size * 0.04, size * 0.03,
+          cx - size * 0.20, cy - size * 0.02, size * 0.38
+        );
+        yellowMesh.addColorStop(0, "rgba(255, 206, 0, 1)");
+        yellowMesh.addColorStop(0.52, "rgba(251, 188, 5, 0.76)");
+        yellowMesh.addColorStop(1, "rgba(251, 188, 5, 0)");
+        ctx.fillStyle = yellowMesh;
+        ctx.fillRect(cx - half * 1.15, cy - half * 1.15, half * 2.3, half * 2.3);
+
+        // Official coral-red crowning the top apex smoothly (no harsh hotspot)
+        const redMesh = ctx.createRadialGradient(
+          cx - size * 0.02, cy - size * 0.38, size * 0.04,
+          cx - size * 0.01, cy - size * 0.28, size * 0.36
+        );
+        redMesh.addColorStop(0, "rgba(252, 65, 61, 0.98)");
+        redMesh.addColorStop(0.52, "rgba(234, 67, 53, 0.74)");
+        redMesh.addColorStop(1, "rgba(234, 67, 53, 0)");
+        ctx.fillStyle = redMesh;
+        ctx.fillRect(cx - half * 1.15, cy - half * 1.15, half * 2.3, half * 2.3);
+
+        // Pure vibrant Google Blue anchoring both sweeping feet
+        const leftFoot = ctx.createRadialGradient(
+          cx - size * 0.36, cy + size * 0.32, size * 0.04,
+          cx - size * 0.30, cy + size * 0.26, size * 0.40
+        );
+        leftFoot.addColorStop(0, "rgba(49, 134, 255, 1)");
+        leftFoot.addColorStop(0.58, "rgba(66, 133, 244, 0.80)");
+        leftFoot.addColorStop(1, "rgba(66, 133, 244, 0)");
+        ctx.fillStyle = leftFoot;
+        ctx.fillRect(cx - half * 1.15, cy - half * 1.15, half * 2.3, half * 2.3);
+
+        const rightFoot = ctx.createRadialGradient(
+          cx + size * 0.36, cy + size * 0.32, size * 0.04,
+          cx + size * 0.30, cy + size * 0.26, size * 0.40
+        );
+        rightFoot.addColorStop(0, "rgba(49, 134, 255, 1)");
+        rightFoot.addColorStop(0.58, "rgba(66, 133, 244, 0.80)");
+        rightFoot.addColorStop(1, "rgba(66, 133, 244, 0)");
+        ctx.fillStyle = rightFoot;
+        ctx.fillRect(cx - half * 1.15, cy - half * 1.15, half * 2.3, half * 2.3);
+
+        // Very gentle diagonal wave shimmer when GW crests pass over the mark
+        if (waveGlow > 0.05) {
+          ctx.fillStyle = `rgba(255, 255, 255, ${(waveGlow * 0.09).toFixed(3)})`;
+          ctx.fillRect(cx - half * 1.15, cy - half * 1.15, half * 2.3, half * 2.3);
+        }
+
+        ctx.restore();
+        ctx.restore();
+      }
+
+      function drawSpacetimeWaves(bhX, bhY, bh1, bh2, frontR, maxDist, waveSpin, kWave, alpha, stars, time, sep) {
+        if (alpha <= 0.01) return;
+        ctx.save();
+
+        const minDim = Math.min(width, height);
+        const wellScale = Math.max(18, sep * 1.15);
+
+        // 1. Volumetric relativistic GW strain field with per-black-hole lensing & frame-dragging
+        const scaleDiv = width > 900 ? 5 : 4;
+        const bw = Math.max(112, Math.ceil(width / scaleDiv));
+        const bh = Math.max(84, Math.ceil(height / scaleDiv));
+        if (!agWaveCanvas || agWaveCanvas.width !== bw || agWaveCanvas.height !== bh) {
+          agWaveCanvas = document.createElement("canvas");
+          agWaveCanvas.width = bw;
+          agWaveCanvas.height = bh;
+          agWaveCtx = agWaveCanvas.getContext("2d");
+          agWaveImg = agWaveCtx.createImageData(bw, bh);
+        }
+        const data = agWaveImg.data;
+        const invScaleX = width / bw;
+        const invScaleY = height / bh;
+        const invDecay = 1 / (maxDist * 1.08);
+        const frontSoft = 84;
+        const lensR = Math.max(14, wellScale * 0.72);
+        const lensR2 = lensR * lensR;
+        let ptr = 0;
+
+        for (let py = 0; py < bh; py++) {
+          const wy = (py + 0.5) * invScaleY;
+          const dy = wy - bhY;
+          const dy2 = dy * dy;
+          const dy1 = wy - bh1.y;
+          const dy12 = dy1 * dy1;
+          const dy2_bh = wy - bh2.y;
+          const dy22 = dy2_bh * dy2_bh;
+          for (let px = 0; px < bw; px++) {
+            const wx = (px + 0.5) * invScaleX;
+            const dx = wx - bhX;
+            const r = Math.sqrt(dx * dx + dy2);
+
+            if (r > frontR + 28) {
+              data[ptr] = 0;
+              data[ptr + 1] = 0;
+              data[ptr + 2] = 0;
+              data[ptr + 3] = 0;
+              ptr += 4;
+              continue;
+            }
+
+            // Individual distances to each orbiting black hole singularity
+            const dx1 = wx - bh1.x;
+            const dx2 = wx - bh2.x;
+            const r1 = Math.sqrt(dx1 * dx1 + dy12);
+            const r2 = Math.sqrt(dx2 * dx2 + dy22);
+
+            // Subtle Einstein lensing rim around EACH mass (minimal halo, pure distortion feel)
+            const caust1 = Math.exp(-Math.pow((r1 - lensR * 0.56) / (lensR * 0.16), 2));
+            const caust2 = Math.exp(-Math.pow((r2 - lensR * 0.56) / (lensR * 0.16), 2));
+            const caustSum = (caust1 + caust2) * 0.28;
+
+            // Gravitational redshift darkening right at each singularity center
+            const dark1 = 1 - Math.exp(-(r1 * r1) / (lensR2 * 0.12));
+            const dark2 = 1 - Math.exp(-(r2 * r2) / (lensR2 * 0.12));
+            const coreFade = dark1 * dark2;
+
+            // Coherent quadrupole (m=2) gravitational wave radiating smoothly from outside the binary's center of mass
+            const theta = Math.atan2(dy, dx);
+            const envFront = r < frontR ? Math.min(1, (frontR - r) / frontSoft) : 0;
+            const nearU = Math.max(0, Math.min(1, (r - sep * 0.95) / Math.max(24, sep * 2.1)));
+            const envNear = nearU * nearU * (3 - 2 * nearU);
+            const falloff = Math.exp(-r * invDecay);
+            const env = envFront * falloff * envNear;
+
+            const phaseFar = 2 * (theta - waveSpin) + r * kWave;
+            const wFar = Math.cos(phaseFar);
+            const wHarm = Math.cos(phaseFar * 2 - 0.5);
+
+            const crest = Math.pow(Math.max(0, wFar), 1.9) * env;
+            const violetWash = Math.pow(Math.max(0, -wFar), 1.7) * env * 0.22;
+            const harmonic = Math.pow(Math.max(0, wHarm), 4.2) * env * 0.15;
+            const sharpRim = Math.pow(Math.max(0, wFar), 8.5) * env * 0.36;
+            const frontDist = Math.abs(r - frontR);
+            const shock = frontDist < 30 ? Math.pow(1 - frontDist / 30, 2.0) * falloff * 0.38 : 0;
+            const wellGlow = Math.exp(-r / (minDim * 0.16)) * 0.14;
+
+            const intensity = Math.min(1, (crest * 0.62 + harmonic + sharpRim + shock + wellGlow * 0.45 + violetWash + caustSum) * alpha);
+            const rCol = Math.min(255, Math.round((crest * 46 + violetWash * 88 + harmonic * 95 + sharpRim * 155 + shock * 140 + wellGlow * 42 + caustSum * 195) * coreFade));
+            const gCol = Math.min(255, Math.round((crest * 102 + violetWash * 58 + harmonic * 138 + sharpRim * 205 + shock * 195 + wellGlow * 62 + caustSum * 228) * coreFade));
+            const bCol = Math.min(255, Math.round((crest * 205 + violetWash * 185 + harmonic * 228 + sharpRim * 255 + shock * 250 + wellGlow * 148 + caustSum * 255) * coreFade));
+            const aVal = Math.min(255, Math.round(intensity * 180));
+
+            data[ptr] = rCol;
+            data[ptr + 1] = gCol;
+            data[ptr + 2] = bCol;
+            data[ptr + 3] = aVal;
+            ptr += 4;
+          }
+        }
+        agWaveCtx.putImageData(agWaveImg, 0, 0);
+
+        ctx.save();
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.globalCompositeOperation = "screen";
+        ctx.drawImage(agWaveCanvas, 0, 0, width, height);
+        ctx.restore();
+
+        // 2. Crisp deep-space starfield with individual Einstein lensing deflection from BOTH black holes
+        for (let i = 0; i < stars.length; i++) {
+          const st = stars[i];
+          const sx0 = st.nx * width;
+          const sy0 = st.ny * height;
+          const dx1 = sx0 - bh1.x;
+          const dy1 = sy0 - bh1.y;
+          const r1 = Math.max(8, Math.hypot(dx1, dy1));
+          const dx2 = sx0 - bh2.x;
+          const dy2 = sy0 - bh2.y;
+          const r2 = Math.max(8, Math.hypot(dx2, dy2));
+          if (r1 < 10 || r2 < 10) continue;
+
+          const push1 = (240 / (r1 + 18)) * alpha;
+          const push2 = (240 / (r2 + 18)) * alpha;
+
+          const dx = sx0 - bhX;
+          const dy = sy0 - bhY;
+          const r = Math.hypot(dx, dy);
+          const theta = Math.atan2(dy, dx);
+          const env = r < frontR ? Math.min(1, (frontR - r) / 80) : 0;
+          const strain = env * Math.cos(2 * (theta - waveSpin) + r * kWave) * Math.exp(-r / (maxDist * 1.1));
+
+          const sx = sx0 + (dx1 / r1) * push1 + (dx2 / r2) * push2 + (dx / Math.max(r, 1)) * strain * 4.5;
+          const sy = sy0 + (dy1 / r1) * push1 + (dy2 / r2) * push2 + (dy / Math.max(r, 1)) * strain * 4.5;
+          const tw = 0.55 + 0.45 * Math.sin(time * st.twSpeed + st.phase);
+          const a = Math.min(1, st.baseAlpha * tw * alpha * (1 + Math.max(0, strain) * 0.9));
+          ctx.fillStyle = st.tint
+            ? `rgba(${st.tint[0]}, ${st.tint[1]}, ${st.tint[2]}, ${a.toFixed(3)})`
+            : `rgba(226, 238, 255, ${a.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(sx, sy, st.r * (1 + Math.max(0, strain) * 0.25), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 3. High-precision spacetime metric grid showing TRUE per-black-hole wells & frame dragging
+        const step = Math.max(22, Math.min(34, Math.round(minDim / 21)));
+        const cols = Math.ceil(width / step) + 3;
+        const rows = Math.ceil(height / step) + 3;
+        const perWell = Math.min(720, minDim * 0.98);
+        const softCore = Math.max(18, sep * 0.98);
+        const ptsX = new Float32Array(cols * rows);
+        const ptsY = new Float32Array(cols * rows);
+        const ptsH = new Float32Array(cols * rows);
+
+        for (let rIdx = 0; rIdx < rows; rIdx++) {
+          const gy = (rIdx - 1) * step;
+          for (let cIdx = 0; cIdx < cols; cIdx++) {
+            const gx = (cIdx - 1) * step;
+
+            // Individual gravitational well + smooth Kerr frame-dragging swirl for BH #1
+            const dx1 = gx - bh1.x;
+            const dy1 = gy - bh1.y;
+            const d1 = Math.sqrt(dx1 * dx1 + dy1 * dy1);
+            const sd1 = Math.max(d1, 8);
+            const nx1 = dx1 / sd1;
+            const ny1 = dy1 / sd1;
+            const damp1 = Math.min(1, d1 / (sep * 0.9 + 8));
+            const pull1 = (perWell / (sd1 + softCore)) * alpha * damp1;
+            const drag1 = (perWell * 0.24 / (sd1 + softCore * 1.45)) * alpha * damp1 * Math.exp(-d1 / (sep * 4.5 + 32));
+
+            // Individual gravitational well + smooth Kerr frame-dragging swirl for BH #2
+            const dx2 = gx - bh2.x;
+            const dy2 = gy - bh2.y;
+            const d2 = Math.sqrt(dx2 * dx2 + dy2 * dy2);
+            const sd2 = Math.max(d2, 8);
+            const nx2 = dx2 / sd2;
+            const ny2 = dy2 / sd2;
+            const damp2 = Math.min(1, d2 / (sep * 0.9 + 8));
+            const pull2 = (perWell / (sd2 + softCore)) * alpha * damp2;
+            const drag2 = (perWell * 0.24 / (sd2 + softCore * 1.45)) * alpha * damp2 * Math.exp(-d2 / (sep * 4.5 + 32));
+
+            // Far-field propagating quadrupole gravitational wave displacement
+            const dx = gx - bhX;
+            const dy = gy - bhY;
+            const dist = Math.hypot(dx, dy);
+            const safeR = Math.max(dist, 16);
+            const nx = dx / safeR;
+            const ny = dy / safeR;
+            const theta = Math.atan2(dy, dx);
+
+            const frontEnv = dist < frontR
+              ? Math.min(1, (frontR - dist) / 70) * (1 - Math.exp(-dist / 28))
+              : 0;
+            const decay = Math.exp(-dist / (maxDist * 1.32));
+            const phase = 2 * (theta - waveSpin) + dist * kWave;
+            const hPlus = Math.cos(phase) * frontEnv * decay;
+            const hCross = Math.sin(phase) * frontEnv * decay;
+
+            const waveAmp = Math.min(13, Math.max(6.5, step * 0.36)) * alpha;
+            const idx = rIdx * cols + cIdx;
+            ptsX[idx] =
+              gx
+              - nx1 * pull1 - ny1 * drag1
+              - nx2 * pull2 - ny2 * drag2
+              + nx * hPlus * waveAmp - ny * hCross * waveAmp * 0.42;
+            ptsY[idx] =
+              gy
+              - ny1 * pull1 + nx1 * drag1
+              - ny2 * pull2 + nx2 * drag2
+              + ny * hPlus * waveAmp + nx * hCross * waveAmp * 0.42;
+            ptsH[idx] = hPlus + (Math.exp(-d1 / (sep * 2.5 + 16)) + Math.exp(-d2 / (sep * 2.5 + 16))) * 0.85;
+          }
+        }
+
+        ctx.save();
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.lineWidth = 0.68;
+        ctx.strokeStyle = `rgba(122, 174, 248, ${(0.145 * alpha).toFixed(3)})`;
+        for (let rIdx = 0; rIdx < rows; rIdx++) {
+          ctx.beginPath();
+          const rowOff = rIdx * cols;
+          ctx.moveTo(ptsX[rowOff], ptsY[rowOff]);
+          for (let cIdx = 1; cIdx < cols - 1; cIdx++) {
+            const i = rowOff + cIdx;
+            const iNext = i + 1;
+            ctx.quadraticCurveTo(ptsX[i], ptsY[i], (ptsX[i] + ptsX[iNext]) * 0.5, (ptsY[i] + ptsY[iNext]) * 0.5);
+          }
+          ctx.stroke();
+        }
+        for (let cIdx = 0; cIdx < cols; cIdx++) {
+          ctx.beginPath();
+          ctx.moveTo(ptsX[cIdx], ptsY[cIdx]);
+          for (let rIdx = 1; rIdx < rows - 1; rIdx++) {
+            const i = rIdx * cols + cIdx;
+            const iNext = (rIdx + 1) * cols + cIdx;
+            ctx.quadraticCurveTo(ptsX[i], ptsY[i], (ptsX[i] + ptsX[iNext]) * 0.5, (ptsY[i] + ptsY[iNext]) * 0.5);
+          }
+          ctx.stroke();
+        }
+        // Subtle luminous nodes highlighting far-field GW crests (smoothly faded out near the black holes)
+        const dotInnerR = sep * 4.5 + 52;
+        const dotFadeSpan = 70;
+        for (let rIdx = 0; rIdx < rows; rIdx++) {
+          for (let cIdx = 0; cIdx < cols; cIdx++) {
+            const i = rIdx * cols + cIdx;
+            const crest = ptsH[i];
+            if (crest < 0.30) continue;
+            const distFromBinary = Math.hypot(ptsX[i] - bhX, ptsY[i] - bhY);
+            if (distFromBinary <= dotInnerR) continue;
+            const dotMask = Math.min(1, (distFromBinary - dotInnerR) / dotFadeSpan);
+            const a = Math.min(0.48, (crest - 0.30) * 0.62) * alpha * dotMask;
+            if (a < 0.01) continue;
+            ctx.fillStyle = `rgba(186, 230, 253, ${a.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(ptsX[i], ptsY[i], 0.75 + Math.min(1.4, crest * 0.62), 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+
+        ctx.restore();
+      }
+
+      function drawBinarySingularities(bh1, bh2, bhR, alpha, time) {
+        if (alpha <= 0.01) return;
+        // Very subtle tight lensing glint around each orbiting singularity (minimal halo)
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+        ctx.globalCompositeOperation = "screen";
+
+        const pulse = 0.95 + 0.05 * Math.sin(time * 0.10);
+        for (const bh of [bh1, bh2]) {
+          const haloR = bhR * 1.85 * pulse;
+          const halo = ctx.createRadialGradient(bh.x, bh.y, bhR * 0.14, bh.x, bh.y, haloR);
+          halo.addColorStop(0, "rgba(6, 12, 28, 0)");
+          halo.addColorStop(0.32, "rgba(186, 230, 253, 0.24)");
+          halo.addColorStop(0.58, "rgba(96, 165, 250, 0.10)");
+          halo.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(bh.x, bh.y, haloR, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function sampleAntigravityLogoTargets(logoSize, targetCount) {
+        const dim = Math.max(120, Math.ceil(logoSize * 1.25));
+        const off = document.createElement("canvas");
+        off.width = dim;
+        off.height = dim;
+        const octx = off.getContext("2d");
+        const c = dim * 0.5;
+        const half = logoSize * 0.56;
+
+        octx.save();
+        traceAntigravityLogoPath(octx, c, c, logoSize);
+        octx.clip();
+
+        const baseBlue = octx.createLinearGradient(c - half * 0.4, c - half * 0.3, c + half * 0.4, c + half * 0.9);
+        baseBlue.addColorStop(0, "#4285F4");
+        baseBlue.addColorStop(0.5, "#3186FF");
+        baseBlue.addColorStop(1, "#2A7BF6");
+        octx.fillStyle = baseBlue;
+        octx.fillRect(0, 0, dim, dim);
+
+        const greenMesh = octx.createRadialGradient(c + logoSize * 0.22, c - logoSize * 0.18, logoSize * 0.03, c + logoSize * 0.20, c - logoSize * 0.14, logoSize * 0.45);
+        greenMesh.addColorStop(0, "rgba(0, 196, 100, 0.98)");
+        greenMesh.addColorStop(0.5, "rgba(52, 168, 83, 0.72)");
+        greenMesh.addColorStop(1, "rgba(52, 168, 83, 0)");
+        octx.fillStyle = greenMesh;
+        octx.fillRect(0, 0, dim, dim);
+
+        const yellowMesh = octx.createRadialGradient(c - logoSize * 0.24, c - logoSize * 0.04, logoSize * 0.03, c - logoSize * 0.20, c - logoSize * 0.02, logoSize * 0.38);
+        yellowMesh.addColorStop(0, "rgba(255, 206, 0, 1)");
+        yellowMesh.addColorStop(0.52, "rgba(251, 188, 5, 0.76)");
+        yellowMesh.addColorStop(1, "rgba(251, 188, 5, 0)");
+        octx.fillStyle = yellowMesh;
+        octx.fillRect(0, 0, dim, dim);
+
+        const redMesh = octx.createRadialGradient(c - logoSize * 0.02, c - logoSize * 0.38, logoSize * 0.04, c - logoSize * 0.01, c - logoSize * 0.28, logoSize * 0.36);
+        redMesh.addColorStop(0, "rgba(252, 65, 61, 0.98)");
+        redMesh.addColorStop(0.52, "rgba(234, 67, 53, 0.74)");
+        redMesh.addColorStop(1, "rgba(234, 67, 53, 0)");
+        octx.fillStyle = redMesh;
+        octx.fillRect(0, 0, dim, dim);
+
+        const leftFoot = octx.createRadialGradient(c - logoSize * 0.36, c + logoSize * 0.32, logoSize * 0.04, c - logoSize * 0.30, c + logoSize * 0.26, logoSize * 0.40);
+        leftFoot.addColorStop(0, "rgba(49, 134, 255, 1)");
+        leftFoot.addColorStop(0.58, "rgba(66, 133, 244, 0.80)");
+        leftFoot.addColorStop(1, "rgba(66, 133, 244, 0)");
+        octx.fillStyle = leftFoot;
+        octx.fillRect(0, 0, dim, dim);
+
+        const rightFoot = octx.createRadialGradient(c + logoSize * 0.36, c + logoSize * 0.32, logoSize * 0.04, c + logoSize * 0.30, c + logoSize * 0.26, logoSize * 0.40);
+        rightFoot.addColorStop(0, "rgba(49, 134, 255, 1)");
+        rightFoot.addColorStop(0.58, "rgba(66, 133, 244, 0.80)");
+        rightFoot.addColorStop(1, "rgba(66, 133, 244, 0)");
+        octx.fillStyle = rightFoot;
+        octx.fillRect(0, 0, dim, dim);
+        octx.restore();
+
+        const img = octx.getImageData(0, 0, dim, dim).data;
+        const all = [];
+        const step = dim > 200 ? 4 : 3;
+        for (let y = 0; y < dim; y += step) {
+          for (let x = 0; x < dim; x += step) {
+            const p = (y * dim + x) * 4;
+            if (img[p + 3] > 170) {
+              all.push({
+                ox: x - c,
+                oy: y - c,
+                r: img[p],
+                g: img[p + 1],
+                b: img[p + 2],
+              });
+            }
+          }
+        }
+        // Subsample evenly down to targetCount and sort left-to-right for smooth non-crossing flow
+        const out = [];
+        const stride = Math.max(1, all.length / Math.max(1, targetCount));
+        for (let i = 0; i < targetCount && Math.floor(i * stride) < all.length; i++) {
+          out.push(all[Math.floor(i * stride)]);
+        }
+        out.sort((a, b) => a.ox - b.ox || a.oy - b.oy);
+        return out;
+      }
+
+      function launchAntigravityFinale() {
+        if (antigravityScene) return;
+        holdEffectLetters("antigravityTimer");
+
+        const dockClear = getDockClearance(12, 16);
+        const availH = Math.max(180, height - dockClear);
+        const cx = width * 0.5;
+        const cy = availH * 0.48;
+        const logoSize = Math.max(88, Math.min(width * 0.34, availH * 0.34, 210));
+
+        // Sample actual rendered ink pixels from every letter so glyphs physically morph into the logo
+        const glyphOff = document.createElement("canvas");
+        const glyphCtx = glyphOff.getContext("2d");
+        const rawSources = [];
+
+        charEntries.forEach((entry, idx) => {
+          const rect = entry.el.getBoundingClientRect();
+          const comp = window.getComputedStyle(entry.el);
+          const fontSize = parseFloat(comp.fontSize) || 48;
+          const cIdx = entry.agColorIdx >= 0 ? entry.agColorIdx : idx % AG_GOOGLE_COLORS.length;
+          const color = AG_GOOGLE_COLORS[cIdx];
+          entry.el.classList.add("is-antigravity-hidden");
+
+          const gw = Math.max(24, Math.ceil(rect.width + 14));
+          const gh = Math.max(24, Math.ceil(rect.height + 14));
+          glyphOff.width = gw;
+          glyphOff.height = gh;
+          glyphCtx.clearRect(0, 0, gw, gh);
+          glyphCtx.font = `600 ${fontSize}px "Product Sans", "Google Sans", "Plus Jakarta Sans", sans-serif`;
+          glyphCtx.textAlign = "center";
+          glyphCtx.textBaseline = "middle";
+          glyphCtx.fillStyle = "#ffffff";
+          glyphCtx.fillText(entry.el.textContent, gw * 0.5, gh * 0.5);
+
+          const img = glyphCtx.getImageData(0, 0, gw, gh).data;
+          const step = fontSize > 52 ? 4 : 3;
+          const letterCx = rect.left + rect.width * 0.5;
+          const letterCy = rect.top + rect.height * 0.5;
+          for (let y = 0; y < gh; y += step) {
+            for (let x = 0; x < gw; x += step) {
+              if (img[(y * gw + x) * 4 + 3] > 110) {
+                rawSources.push({
+                  sx: letterCx + (x - gw * 0.5),
+                  sy: letterCy + (y - gh * 0.5),
+                  sr: color.rgb[0],
+                  sg: color.rgb[1],
+                  sb: color.rgb[2],
+                });
+              }
+            }
+          }
+        });
+
+        // Cap particle count for silky 60fps on desktop and mobile while keeping crisp glyph density
+        const maxMorphPts = width > 700 ? 520 : 320;
+        const srcStride = Math.max(1, rawSources.length / maxMorphPts);
+        const sources = [];
+        for (let i = 0; i < rawSources.length && sources.length < maxMorphPts; i = Math.floor((sources.length + 1) * srcStride)) {
+          sources.push(rawSources[Math.min(rawSources.length - 1, i)]);
+        }
+        sources.sort((a, b) => a.sx - b.sx || a.sy - b.sy);
+
+        const targets = sampleAntigravityLogoTargets(logoSize, sources.length);
+        const morphParticles = sources.map((src, i) => {
+          const tgt = targets[i % targets.length] || { ox: 0, oy: 0, r: src.sr, g: src.sg, b: src.sb };
+          const dir = (i % 2 === 0 ? 1 : -1);
+          return {
+            sx: src.sx,
+            sy: src.sy,
+            ox: tgt.ox,
+            oy: tgt.oy,
+            sr: src.sr,
+            sg: src.sg,
+            sb: src.sb,
+            tr: tgt.r,
+            tg: tgt.g,
+            tb: tgt.b,
+            size: width > 700 ? 2.5 + (i % 3) * 0.65 : 2.1 + (i % 2) * 0.6,
+            arc: (18 + (i % 19) * 2.4) * dir,
+            delay: (i / Math.max(1, sources.length)) * 10,
+          };
+        });
+
+        const starTints = [
+          [226, 238, 255],
+          [191, 219, 254],
+          [255, 248, 232],
+          [253, 224, 171],
+          [248, 250, 252],
+        ];
+        const stars = [];
+        const starCount = Math.min(180, Math.max(85, Math.round((width * height) / 8500)));
+        for (let i = 0; i < starCount; i++) {
+          stars.push({
+            nx: Math.random(),
+            ny: Math.random(),
+            r: 0.45 + Math.pow(Math.random(), 1.8) * 1.45,
+            baseAlpha: 0.25 + Math.random() * 0.65,
+            twSpeed: 0.02 + Math.random() * 0.045,
+            phase: Math.random() * Math.PI * 2,
+            tint: starTints[(Math.random() * starTints.length) | 0],
+          });
+        }
+
+        antigravityScene = {
+          phase: "merge", // "merge" -> "logo" -> "waves" -> "fade"
+          age: 0,
+          totalAge: 0,
+          mergeFrames: 64,
+          logoHoldFrames: 24,
+          wavesFrames: 240,
+          fadeFrames: 42,
+          cx,
+          cy,
+          logoSize,
+          morphParticles,
+          stars,
+          orbitAngle: 0,
+          waveFrontR: 0,
+          waveSpin: 0,
+          logoAlpha: 0,
+          waveAlpha: 0,
+          fading: false,
+          fastReset: false,
+          restored: false,
+        };
+      }
+
+      function spawnAntigravityForChar(entry) {
+        if (isEffectFinaleActive("antigravity")) return;
+        const now = performance.now();
+
+        const isAlreadyActive = entry.el.classList.contains("is-antigravity");
+        if (!isAlreadyActive || entry.agColorIdx < 0) {
+          const colorIdx = pickAntigravityColor(entry);
+          const color = AG_GOOGLE_COLORS[colorIdx];
+          entry.agColorIdx = colorIdx;
+          entry.el.style.setProperty("--ag-color", color.hex);
+          entry.el.style.setProperty("--ag-glow", color.glow);
+          entry.el.classList.add("is-antigravity");
+        }
+
+        // Delicate upward-floating antigravity motes in the letter's Google color
+        if (!reducedMotion && now - entry.lastAgMoteAt > 110) {
+          entry.lastAgMoteAt = now;
+          const rect = entry.rect || entry.el.getBoundingClientRect();
+          const color = AG_GOOGLE_COLORS[entry.agColorIdx >= 0 ? entry.agColorIdx : 0];
+          const count = isAlreadyActive ? 1 : 3;
+          for (let i = 0; i < count; i++) {
+            antigravityMotes.push({
+              x: rect.left + Math.random() * rect.width,
+              y: rect.top + rect.height * (0.25 + Math.random() * 0.6),
+              vx: (Math.random() - 0.5) * 0.55,
+              vy: -(0.65 + Math.random() * 1.1),
+              r: 1.4 + Math.random() * 2.0,
+              rgb: color.rgb,
+              age: 0,
+              maxAge: 34 + Math.random() * 28,
+              fastReset: false,
+            });
+          }
+        }
+
+        if (entry.antigravityTimer) clearTimeout(entry.antigravityTimer);
+        entry.antigravityTimer = setTimeout(() => {
+          if (!isEffectFinaleActive("antigravity")) {
+            entry.el.classList.remove("is-antigravity");
+            entry.agColorIdx = -1;
+          }
+          entry.antigravityTimer = null;
+        }, 3800);
+
+        if (charEntries.every((e) => e.el.classList.contains("is-antigravity"))) {
+          launchAntigravityFinale();
+        }
+      }
 
       function launchConfettiExplosion() {
         const now = performance.now();
@@ -4312,6 +5068,8 @@
               spawnIceForChar(entry);
             } else if (currentEffect === "walle") {
               spawnWalleForChar(entry);
+            } else if (currentEffect === "antigravity") {
+              spawnAntigravityForChar(entry);
             } else if (currentEffect === "spiderman") {
               spawnSpidermanForChar(entry);
             } else if (currentEffect === "embers") {
@@ -4583,6 +5341,8 @@
           iceScene !== null ||
           walleScene !== null ||
           walleMotes.length > 0 ||
+          antigravityScene !== null ||
+          antigravityMotes.length > 0 ||
           confetti.length > 0 ||
           fireworks.length > 0 ||
           jungleScene !== null ||
@@ -4608,6 +5368,182 @@
         }
         canvasDirty = true;
         ctx.clearRect(0, 0, width, height);
+
+        // Update & draw Google Antigravity floating motes
+        for (let i = antigravityMotes.length - 1; i >= 0; i--) {
+          const m = antigravityMotes[i];
+          m.age += frameScale * (m.fastReset ? 4.5 : 1);
+          m.x += (m.vx + Math.sin(m.age * 0.14) * 0.22) * frameScale;
+          m.y += m.vy * frameScale;
+          const life = 1 - m.age / m.maxAge;
+          if (life <= 0) {
+            antigravityMotes.splice(i, 1);
+            continue;
+          }
+          const a = Math.sin(life * Math.PI) * 0.85;
+          ctx.fillStyle = `rgba(${m.rgb[0]}, ${m.rgb[1]}, ${m.rgb[2]}, ${a.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(m.x, m.y, m.r * (0.65 + 0.35 * life), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Update & draw Google Antigravity finale (letter merge -> logo -> binary black holes & spacetime waves)
+        if (antigravityScene) {
+          const ag = antigravityScene;
+          const dt = ag.fastReset ? frameScale * 5.0 : frameScale;
+          ag.age += dt;
+          ag.totalAge += dt;
+
+          // Keep layout responsive if viewport rotates/resizes mid-finale
+          const dockClear = getDockClearance(12, 16);
+          const availH = Math.max(180, height - dockClear);
+          const cx = width * 0.5;
+          const cy = availH * 0.48;
+          const logoSize = Math.max(88, Math.min(width * 0.34, availH * 0.34, 210));
+          const logoScaleRatio = ag.logoSize > 0 ? logoSize / ag.logoSize : 1;
+          const minDim = Math.min(width, height);
+          const bhX = width - Math.max(78, minDim * 0.15);
+          const bhY = Math.max(72, minDim * 0.15);
+          // Smaller, tighter binary singularity orbit
+          const bhR = Math.max(5.5, Math.min(10.5, minDim * 0.012));
+          const maxDist = Math.hypot(bhX, height - bhY) + 120;
+          const kWave = Math.max(0.038, Math.min(0.068, 36 / minDim));
+
+          // Helper to compute exact 3D-tilted positions of the two orbiting singularities
+          const computeBinaryPair = (angle, sepDist) => {
+            const planeTilt = -0.32;
+            const projY = 0.62;
+            const lx = Math.cos(angle) * sepDist;
+            const ly = Math.sin(angle) * sepDist * projY;
+            const dx = lx * Math.cos(planeTilt) - ly * Math.sin(planeTilt);
+            const dy = lx * Math.sin(planeTilt) + ly * Math.cos(planeTilt);
+            return [
+              { x: bhX + dx, y: bhY + dy },
+              { x: bhX - dx, y: bhY - dy },
+            ];
+          };
+
+          if (ag.fastReset && ag.phase !== "fade") {
+            ag.phase = "fade";
+            ag.age = 0;
+          }
+
+          if (ag.phase === "merge") {
+            const p = Math.min(1, ag.age / ag.mergeFrames);
+
+            // Solid logo seamlessly materializes inside the coalescing glyph particles
+            ag.logoAlpha = p > 0.62 ? Math.min(1, (p - 0.62) / 0.36) : 0;
+            if (ag.logoAlpha > 0.01) {
+              drawAntigravityLogo(cx, cy, logoSize, ag.logoAlpha, ag.totalAge, 0);
+            }
+
+            // Every ink particle physically flows & color-morphs from its letter into its exact logo pixel
+            const span = Math.max(12, ag.mergeFrames - 10);
+            const pts = ag.morphParticles;
+            for (let i = 0; i < pts.length; i++) {
+              const pt = pts[i];
+              const localU = Math.max(0, Math.min(1, (ag.age - pt.delay) / span));
+              const ease = localU < 0.5
+                ? 4 * localU * localU * localU
+                : 1 - Math.pow(-2 * localU + 2, 3) / 2;
+              const inv = 1 - ease;
+              const tx = cx + pt.ox * logoScaleRatio;
+              const ty = cy + pt.oy * logoScaleRatio;
+              const mx = (pt.sx + tx) * 0.5 + Math.sin(ease * Math.PI) * pt.arc * 0.35;
+              const my = (pt.sy + ty) * 0.5 - Math.sin(ease * Math.PI) * Math.abs(pt.arc) * 0.75;
+              const x = inv * inv * pt.sx + 2 * inv * ease * mx + ease * ease * tx;
+              const y = inv * inv * pt.sy + 2 * inv * ease * my + ease * ease * ty;
+
+              const rC = Math.round(pt.sr + (pt.tr - pt.sr) * ease);
+              const gC = Math.round(pt.sg + (pt.tg - pt.sg) * ease);
+              const bC = Math.round(pt.sb + (pt.tb - pt.sb) * ease);
+              const pAlpha = localU > 0.78 ? Math.max(0, 1 - (localU - 0.78) / 0.22) : 1;
+              if (pAlpha <= 0.02) continue;
+
+              const rad = pt.size * (0.85 + 0.45 * Math.sin(localU * Math.PI));
+              ctx.fillStyle = `rgba(${rC}, ${gC}, ${bC}, ${pAlpha.toFixed(3)})`;
+              ctx.beginPath();
+              ctx.arc(x, y, rad, 0, Math.PI * 2);
+              ctx.fill();
+            }
+
+            if (ag.age >= ag.mergeFrames) {
+              ag.phase = "logo";
+              ag.age = 0;
+            }
+          } else if (ag.phase === "logo") {
+            ag.logoAlpha = 1;
+            drawAntigravityLogo(cx, cy, logoSize, 1, ag.totalAge, 0);
+
+            if (ag.age >= ag.logoHoldFrames) {
+              ag.phase = "waves";
+              ag.age = 0;
+            }
+          } else if (ag.phase === "waves") {
+            const wp = Math.min(1, ag.age / ag.wavesFrames);
+            ag.waveAlpha = Math.min(1, ag.age / 26);
+            // Smooth, rhythmic propagation sweeping gracefully across the whole viewport
+            const propSpeed = Math.max(7.2, maxDist / 96);
+            ag.waveFrontR = Math.min(maxDist * 1.15, ag.waveFrontR + propSpeed * dt);
+            // Calmer, soothing inspiral tempo; lock quadrupole wave phase to orbital frequency
+            const orbitSpeed = 0.072 + wp * 0.032;
+            ag.orbitAngle += orbitSpeed * dt;
+            ag.waveSpin = ag.orbitAngle;
+
+            const sep = Math.max(bhR * 1.65, minDim * (0.028 - 0.011 * wp));
+            const [bh1, bh2] = computeBinaryPair(ag.orbitAngle, sep);
+
+            // 1. Per-black-hole warped spacetime grid + continuous GW field + lensed stars
+            drawSpacetimeWaves(bhX, bhY, bh1, bh2, ag.waveFrontR, maxDist, ag.waveSpin, kWave, ag.waveAlpha, ag.stars, ag.totalAge, sep);
+
+            // 2. Subtle lensing caustics around each orbiting singularity (minimal halo)
+            drawBinarySingularities(bh1, bh2, bhR, ag.waveAlpha, ag.totalAge);
+
+            // 3. Google Antigravity logo: zero bounce — gentle area-preserving quadrupole (h+ / hx) tidal breathing
+            const distLogo = Math.hypot(cx - bhX, cy - bhY);
+            const thetaLogo = Math.atan2(cy - bhY, cx - bhX);
+            const logoEnv = distLogo < ag.waveFrontR ? Math.min(1, (ag.waveFrontR - distLogo) / 78) : 0;
+            const wavePhase = 2 * (thetaLogo - ag.waveSpin) + distLogo * kWave;
+            const hPlus = logoEnv * Math.cos(wavePhase);
+            const hCross = logoEnv * Math.sin(wavePhase);
+            const scalePara = 1 + hPlus * 0.055;
+            const scalePerp = 1 / scalePara;
+            const shear = hCross * 0.030;
+
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(thetaLogo);
+            ctx.transform(scalePara, shear, shear, scalePerp, 0, 0);
+            ctx.rotate(-thetaLogo);
+            drawAntigravityLogo(0, 0, logoSize, 1, ag.totalAge, Math.max(0, hPlus));
+            ctx.restore();
+
+            if (ag.age >= ag.wavesFrames) {
+              ag.phase = "fade";
+              ag.age = 0;
+            }
+          } else if (ag.phase === "fade") {
+            const fp = Math.min(1, ag.age / ag.fadeFrames);
+            const rem = Math.max(0, 1 - fp);
+            const sep = Math.max(bhR * 1.65, minDim * 0.017);
+            ag.orbitAngle += 0.104 * dt;
+            ag.waveSpin = ag.orbitAngle;
+            const [bh1, bh2] = computeBinaryPair(ag.orbitAngle, sep);
+
+            drawSpacetimeWaves(bhX, bhY, bh1, bh2, ag.waveFrontR, maxDist, ag.waveSpin, kWave, ag.waveAlpha * rem, ag.stars, ag.totalAge, sep);
+            drawBinarySingularities(bh1, bh2, bhR, ag.waveAlpha * rem, ag.totalAge);
+            drawAntigravityLogo(cx, cy, logoSize, ag.logoAlpha * rem, ag.totalAge, 0);
+
+            if (ag.age >= ag.fadeFrames) {
+              if (!ag.fastReset) {
+                releaseEffectClass("is-antigravity-hidden");
+                releaseEffectClass("is-antigravity");
+                for (const e of charEntries) e.agColorIdx = -1;
+              }
+              antigravityScene = null;
+            }
+          }
+        }
 
         // Update & draw meteor shower across the background
         for (let i = meteors.length - 1; i >= 0; i--) {
