@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Muncks Family Tree</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      min-height: 100%;
+    }
+
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background-color: #070a0f;
+      background-image:
+        radial-gradient(ellipse 65% 50% at 50% 0%, rgba(56, 189, 248, 0.08), transparent 70%),
+        radial-gradient(ellipse 60% 45% at 50% 100%, rgba(99, 102, 241, 0.06), transparent 75%);
+      color: #e2e8f0;
+      padding: 2.75rem 1.5rem 4rem;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1.15rem;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    h1 {
+      font-size: clamp(1.55rem, 4vw, 2.15rem);
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      color: #f8fafc;
+    }
+
+    .subtitle {
+      margin-top: 0.3rem;
+      font-size: 0.9rem;
+      color: rgba(148, 163, 184, 0.85);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.45rem 0.85rem;
+      border-radius: 9999px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      background: rgba(255, 255, 255, 0.03);
+      color: #cbd5e1;
+      font-family: inherit;
+      font-size: 0.82rem;
+      text-decoration: none;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+
+    @media (hover: hover) {
+      .btn:hover:not(:disabled) {
+        background: rgba(255, 255, 255, 0.075);
+        border-color: rgba(224, 242, 254, 0.32);
+        color: #f8fafc;
+      }
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .auth-box {
+      max-width: 420px;
+      margin: 4rem auto;
+      padding: 1.5rem;
+      border-radius: 1rem;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      background: rgba(255, 255, 255, 0.025);
+    }
+
+    .auth-box label {
+      display: block;
+      font-size: 0.88rem;
+      color: #cbd5e1;
+      margin-bottom: 0.55rem;
+    }
+
+    .auth-row {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .auth-row input {
+      flex: 1;
+      min-width: 0;
+      padding: 0.55rem 0.85rem;
+      border-radius: 9999px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(15, 23, 42, 0.75);
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 16px;
+      outline: none;
+    }
+
+    .auth-row input:focus {
+      border-color: rgba(56, 189, 248, 0.55);
+    }
+
+    .auth-error {
+      margin-top: 0.65rem;
+      font-size: 0.82rem;
+      color: #fca5a5;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Family Tree</h1>
+        <p class="subtitle">Private Muncks genealogy chart &amp; migration map</p>
+      </div>
+      <a class="btn" href="/">← Back</a>
+    </header>
+
+    <form id="auth-form" class="auth-box" autocomplete="off">
+      <label for="key-input">Enter password to view the family tree</label>
+      <div class="auth-row">
+        <input id="key-input" type="password" placeholder="Password" required />
+        <button id="submit-btn" class="btn" type="submit">Unlock</button>
+      </div>
+      <p id="auth-error" class="auth-error" hidden></p>
+    </form>
+  </div>
+
+  <script>
+    (() => {
+      // Update this URL after deploying your Cloudflare Worker:
+      const ENDPOINT = "https://family-tree.jpmuncks.workers.dev";
+      const STORAGE_KEY = "family_tree_read_key";
+
+      const authForm = document.getElementById("auth-form");
+      const keyInput = document.getElementById("key-input");
+      const submitBtn = document.getElementById("submit-btn");
+      const authError = document.getElementById("auth-error");
+
+      async function loadTree(key) {
+        authError.hidden = true;
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Loading…";
+        try {
+          const res = await fetch(ENDPOINT, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ key }),
+            cache: "no-store"
+          });
+          if (res.status === 401) {
+            sessionStorage.removeItem(STORAGE_KEY);
+            authError.textContent = "Incorrect password. Please try again.";
+            authError.hidden = false;
+            submitBtn.disabled = false;
+            submitBtn.textContent = "Unlock";
+            return;
+          }
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const html = await res.text();
+          sessionStorage.setItem(STORAGE_KEY, key);
+
+          // Render the unlocked family tree as a first-class top-level document
+          // so Dark/Light theme, fullscreen, pinch-to-zoom, and Escape all work natively.
+          document.open();
+          document.write(html);
+          document.close();
+        } catch (err) {
+          authError.textContent = `Could not load family tree (${err.message}).`;
+          authError.hidden = false;
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Unlock";
+        }
+      }
+
+      authForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const k = keyInput.value.trim();
+        if (k) loadTree(k);
+      });
+
+      const saved = sessionStorage.getItem(STORAGE_KEY);
+      if (saved) loadTree(saved);
+    })();
+  </script>
+</body>
+</html>
