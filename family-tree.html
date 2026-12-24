@@ -1,225 +1,2838 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="robots" content="noindex, nofollow" />
-  <title>Muncks Family Tree</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&display=swap"
-    rel="stylesheet"
-  />
-  <style>
-    *,
-    *::before,
-    *::after {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Family Tree</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
 
-    html,
-    body {
-      min-height: 100%;
-    }
+  :root,
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0f141b;
+    --surface: #18202c;
+    --surface-alt: #222d3c;
+    --border: #313f52;
+    --line: #6b7a90;
+    --text: #e6ecf3;
+    --muted: #9aa8ba;
+    --navy: #1d3552;
+    --ink-strong: #e2ebf5;
+    --hdr-a: #16263a;
+    --hdr-b: #0d1622;
+    --toolbar-bg: rgba(20, 27, 37, .96);
+    --filter-bg: #141b25;
+    --filter-border: #273344;
+    --body-bg: #151c27;
+    --card-root-bg: #231d15;
+    --card-unk-bg: #131922;
+    --card-unk-bd: #4c5a6e;
+    --card-unk-tx: #8c98a8;
+    --pid-bg: #243244;
+    --accent: #d9a066;
+    --pat: #68a9e2;
+    --mat: #cc8bb4;
+    --role-pat-bg: rgba(104, 169, 226, .16);
+    --role-mat-bg: rgba(204, 139, 180, .16);
+    --role-root-bg: rgba(217, 160, 102, .18);
+    --role-root-tx: #e6b885;
+    --role-unk-bg: #222b38;
+    --role-unk-tx: #9aa6b5;
+    --green-bg: rgba(46, 160, 88, .2);   --green-tx: #7ce09e;
+    --blue-bg:  rgba(76, 148, 224, .2);  --blue-tx:  #8ec5f7;
+    --amber-bg: rgba(224, 168, 56, .2);  --amber-tx: #f3cc73;
+    --red-bg:   rgba(224, 88, 76, .22);  --red-tx:   #f59b93;
+    --unc-amber-tx: #f3d285;
+    --unc-red-tx:   #f7a9a2;
+    --unc-blue-tx:  #a3d0f9;
+    --fab-bg: rgba(24, 32, 44, .92);
+    --pill-bg: rgba(29, 53, 82, .94);
+    --src-bg: #1e2a3b; --src-bd: #344a66; --src-tx: #9ac5ee;
+    --src-will-bg: #2e2517; --src-will-bd: #5e4722; --src-will-tx: #e8be78;
+    --src-obit-bg: #281e31; --src-obit-bd: #503a63; --src-obit-tx: #d2aee8;
+    --src-warn-bg: #321d1c; --src-warn-bd: #6b332e; --src-warn-tx: #f09e95;
+    --src-arch-bg: #172b22; --src-arch-bd: #2e5945; --src-arch-tx: #8cd4b0;
+  }
+  [data-theme="light"] {
+    color-scheme: light;
+    --bg: #f6f3ed;
+    --surface: #ffffff;
+    --surface-alt: #ece6da;
+    --border: #d5cbb9;
+    --line: #9e917d;
+    --text: #1f2228;
+    --muted: #5c616c;
+    --navy: #1d3552;
+    --ink-strong: #1d3552;
+    --hdr-a: #1d3552;
+    --hdr-b: #132234;
+    --toolbar-bg: rgba(255, 255, 255, .97);
+    --filter-bg: #fcfaf6;
+    --filter-border: #ece6db;
+    --body-bg: #ffffff;
+    --card-root-bg: #fffdf8;
+    --card-unk-bg: #faf8f4;
+    --card-unk-bd: #b9ae9c;
+    --card-unk-tx: #6b6459;
+    --pid-bg: #eef2f6;
+    --accent: #8c5e35;
+    --pat: #2b5b84;
+    --mat: #7c4d69;
+    --role-pat-bg: #e3edf6;
+    --role-mat-bg: #f1e6ec;
+    --role-root-bg: #f4e3cd;
+    --role-root-tx: #6e451d;
+    --role-unk-bg: #eae5db;
+    --role-unk-tx: #70685b;
+    --green-bg: #e7f4ea; --green-tx: #1b6535;
+    --blue-bg:  #e7f0fa; --blue-tx:  #1b4f82;
+    --amber-bg: #fdf3dc; --amber-tx: #8a5a00;
+    --red-bg:   #fbe9e7; --red-tx:   #9e2a1f;
+    --unc-amber-tx: #5a3a00;
+    --unc-red-tx:   #6d1911;
+    --unc-blue-tx:  #163d66;
+    --fab-bg: rgba(255, 255, 255, .94);
+    --pill-bg: rgba(29, 53, 82, .94);
+    --src-bg: #f4f8fc; --src-bd: #c9d4e2; --src-tx: #1a497c;
+    --src-will-bg: #fdf6e9; --src-will-bd: #e0c38e; --src-will-tx: #7a4e10;
+    --src-obit-bg: #f4eff8; --src-obit-bd: #d2c1de; --src-obit-tx: #54326e;
+    --src-warn-bg: #fbe9e7; --src-warn-bd: #e4b5af; --src-warn-tx: #8f2218;
+    --src-arch-bg: #eef6f1; --src-arch-bd: #b8d8c4; --src-arch-tx: #1c5938;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.38;
+    transition: background .28s ease, color .28s ease;
+  }
+  header {
+    background: linear-gradient(135deg, var(--hdr-a), var(--hdr-b));
+    color: #fff;
+    padding: .38rem .95rem;
+    border-bottom: 2px solid var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    flex-wrap: wrap;
+  }
+  header h1 { margin: 0; font-family: Georgia, serif; font-size: 1.12rem; line-height: 1.2; }
+  header p  { display: none; }
+  .hdr-actions { display: flex; align-items: center; gap: .45rem; }
+  .view-tabs { display: flex; gap: .35rem; margin-top: 0; }
+  .view-tab {
+    background: rgba(255,255,255,.12);
+    border: 1px solid rgba(255,255,255,.3);
+    color: #eaf1f8;
+    padding: .24rem .72rem;
+    border-radius: 999px;
+    font-size: .76rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .18s ease, color .18s ease, border-color .18s ease;
+  }
+  .view-tab.active { background: #fff; color: var(--navy); border-color: #fff; }
+  .theme-btn {
+    width: 30px; height: 30px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,.3);
+    background: rgba(255,255,255,.12);
+    color: #f4d28b;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; padding: 0;
+    transition: background .18s ease, border-color .18s ease, transform .22s ease, color .18s ease;
+  }
+  .theme-btn:active { transform: scale(0.9); }
+  .theme-btn svg {
+    width: 16px; height: 16px; stroke: currentColor; fill: none;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  }
+  [data-theme="light"] .theme-btn { color: #eaf1f8; }
 
-    body {
-      min-height: 100vh;
-      min-height: 100dvh;
-      font-family: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background-color: #070a0f;
-      background-image:
-        radial-gradient(ellipse 65% 50% at 50% 0%, rgba(56, 189, 248, 0.08), transparent 70%),
-        radial-gradient(ellipse 60% 45% at 50% 100%, rgba(99, 102, 241, 0.06), transparent 75%);
-      color: #e2e8f0;
-      padding: 2.75rem 1.5rem 4rem;
-    }
+  body.tree-mode {
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  body.is-tree-fs {
+    overflow: hidden;
+  }
+  body.is-tree-fs header {
+    display: none !important;
+  }
+  .toolbar-shell {
+    position: relative; z-index: 40;
+    background: var(--toolbar-bg);
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 2px 8px rgba(0,0,0,.18);
+    transition: background .28s ease, border-color .28s ease;
+    flex-shrink: 0;
+  }
+  .toolbar {
+    padding: .36rem .7rem;
+    display: flex; flex-wrap: nowrap; gap: .38rem; align-items: center;
+  }
+  .toolbar input[type="search"] {
+    flex: 1 1 auto; min-width: 0; width: 100%;
+    padding: .32rem .6rem; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--bg); color: var(--text); font-size: .82rem;
+    transition: background .28s ease, color .28s ease, border-color .28s ease;
+  }
+  .toolbar select, .toolbar button, .filter-bar button, .dd-sel-wrap {
+    padding: .3rem .58rem; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--surface); color: var(--text); font-size: .76rem; font-weight: 600; cursor: pointer;
+    flex-shrink: 0;
+    transition: background .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease, transform .12s ease;
+  }
+  .toolbar button:active, .filter-bar button:active { transform: scale(0.97); }
+  .toolbar button.primary { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .filter-bar {
+    padding: .28rem .75rem .36rem;
+    border-top: 1px solid var(--filter-border);
+    background: var(--filter-bg);
+    display: flex; flex-wrap: wrap; gap: .4rem; align-items: center;
+    justify-content: flex-end;
+    max-height: 180px;
+    opacity: 1;
+    overflow: hidden;
+    transform: translateY(0);
+    transition:
+      max-height .32s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity .24s ease,
+      padding-top .32s cubic-bezier(0.22, 1, 0.36, 1),
+      padding-bottom .32s cubic-bezier(0.22, 1, 0.36, 1),
+      border-top-color .24s ease,
+      transform .32s cubic-bezier(0.22, 1, 0.36, 1),
+      background .28s ease;
+  }
+  .filter-bar.is-overflow-visible { overflow: visible; }
+  .filter-bar.is-collapsed {
+    max-height: 0;
+    opacity: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    border-top-color: transparent;
+    transform: translateY(-6px);
+    pointer-events: none;
+    overflow: hidden;
+  }
+  #filterControls { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+  .filter-btn, .legend-btn {
+    display: inline-flex; align-items: center; gap: .3rem;
+    color: var(--ink-strong); white-space: nowrap;
+    transition: background .15s ease, border-color .15s ease, color .15s ease;
+  }
+  .filter-btn.is-open, .legend-btn.is-open {
+    background: var(--pid-bg);
+    border-color: var(--pat);
+    color: var(--ink-strong);
+  }
+  .filter-btn svg.f-icon, .legend-btn svg.l-icon {
+    width: 14px; height: 14px; stroke: currentColor; fill: none;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+    flex-shrink: 0;
+  }
+  .filter-btn svg.f-chev {
+    width: 13px; height: 13px; stroke: currentColor; fill: none;
+    stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
+    transition: transform .18s ease;
+    flex-shrink: 0;
+  }
+  .filter-btn.is-open svg.f-chev { transform: rotate(180deg); }
+  .filter-count {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 16px; height: 16px; padding: 0 4px;
+    border-radius: 999px;
+    background: var(--pat); color: #0b131d;
+    font-size: .64rem; font-weight: 700; line-height: 1;
+  }
+  [data-theme="light"] .filter-count { background: var(--navy); color: #fff; }
+  .dd-sel-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    white-space: nowrap;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .dd-sel-wrap:focus-within { outline: 2px solid var(--navy); outline-offset: 1px; }
+  .dd-sel-wrap select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+    margin: 0;
+    font-size: .82rem;
+  }
+  .dd-caret { font-size: .68rem; color: var(--muted); pointer-events: none; line-height: 1; }
+  .ms-wrap { position: relative; display: inline-flex; }
+  .ms-btn { display: inline-flex; align-items: center; gap: .25rem; white-space: nowrap; }
+  .ms-menu {
+    position: absolute;
+    top: calc(100% + 5px);
+    right: 0;
+    left: auto;
+    z-index: 80;
+    min-width: 215px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(19,34,52,.16);
+    padding: .42rem .55rem;
+    display: flex;
+    flex-direction: column;
+    gap: .28rem;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(-6px) scale(0.97);
+    transform-origin: top right;
+    transition: opacity .2s ease, transform .22s cubic-bezier(0.22, 1, 0.36, 1), visibility .2s ease;
+  }
+  .ms-menu.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
+  }
+  .ms-item {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    font-size: .78rem;
+    font-weight: 600;
+    color: var(--text);
+    padding: .24rem .3rem;
+    border-radius: 5px;
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .ms-item.ms-indent { padding-left: 1.45rem; font-weight: 500; }
+  .ms-item.is-disabled { opacity: .48; cursor: not-allowed; }
+  .ms-item input[type="checkbox"] { margin: 0; cursor: inherit; accent-color: var(--navy); }
+  .zoom-lbl { font-size: .76rem; color: var(--ink-strong); min-width: 40px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
 
-    .container {
-      max-width: 920px;
-      margin: 0 auto;
-    }
+  /* ===== Legend Popover ===== */
+  .legend-popover {
+    position: absolute;
+    top: 52px;
+    right: calc(12px + env(safe-area-inset-right, 0px));
+    z-index: 90;
+    width: min(336px, calc(100vw - 24px));
+    max-height: calc(100% - 70px);
+    overflow-y: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(0,0,0,.38);
+    padding: .75rem .85rem .85rem;
+    color: var(--text);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(-8px) scale(0.97);
+    transform-origin: top right;
+    transition: opacity .2s ease, transform .22s cubic-bezier(0.22, 1, 0.36, 1), visibility .2s ease;
+  }
+  .legend-popover.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
+  }
+  .legend-pop-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    padding-bottom: .45rem;
+    margin-bottom: .55rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .legend-pop-hdr h2 {
+    margin: 0;
+    font-size: .92rem;
+    font-weight: 700;
+    color: var(--ink-strong);
+  }
+  .legend-close-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--surface-alt);
+    color: var(--ink-strong);
+    font-size: 1.15rem;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+  }
+  .legend-close-btn:active { transform: scale(0.94); }
+  .legend-sec-title {
+    font-size: .68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--muted);
+    margin: .5rem 0 .35rem;
+  }
+  .legend-sec-title:first-of-type { margin-top: 0; }
+  .legend-lines-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .38rem .65rem;
+    font-size: .78rem;
+    color: var(--text);
+  }
+  .legend-line-item {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+  }
+  .legend-unk-swatch {
+    display: inline-block;
+    width: 12px;
+    height: 9px;
+    border: 1.5px dashed var(--card-unk-bd);
+    background: var(--card-unk-bg);
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+  .legend-count {
+    margin-top: .45rem;
+    font-size: .74rem;
+    color: var(--muted);
+  }
+  .legend-count strong { color: var(--ink-strong); }
+  .legend-unc-list {
+    display: flex;
+    flex-direction: column;
+    gap: .42rem;
+  }
+  .legend-unc-row {
+    display: flex;
+    align-items: flex-start;
+    gap: .5rem;
+    font-size: .74rem;
+    line-height: 1.32;
+    color: var(--muted);
+  }
+  .legend-unc-row .badge {
+    margin-left: 0;
+    flex-shrink: 0;
+    min-width: 98px;
+    text-align: center;
+  }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
 
-    header {
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 1rem;
-      margin-bottom: 1.5rem;
-      padding-bottom: 1.15rem;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
-    }
+  /* ===== Tree Viewport & Canvas ===== */
+  #treeView {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 44px);
+    height: calc(100dvh - 44px);
+    min-height: 360px;
+  }
+  body.tree-mode #treeView {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+  }
+  #treeView:fullscreen,
+  #treeView:-webkit-full-screen,
+  #treeView.is-pseudo-fs {
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+  }
+  #treeView.is-pseudo-fs {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+  }
+  #treeView:fullscreen #viewport,
+  #treeView:-webkit-full-screen #viewport,
+  #treeView.is-pseudo-fs #viewport {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+  }
+  #viewport {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    overflow: auto;
+    position: relative;
+    background: var(--bg);
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x pan-y;
+    overscroll-behavior: contain;
+  }
 
-    h1 {
-      font-size: clamp(1.55rem, 4vw, 2.15rem);
-      font-weight: 600;
-      letter-spacing: -0.03em;
-      color: #f8fafc;
-    }
+  /* ===== Bottom-Left Graph Controls Overlay ===== */
+  .graph-controls {
+    position: absolute;
+    left: calc(18px + env(safe-area-inset-left, 0px));
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    z-index: 60;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--fab-bg);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 4px 14px rgba(19,34,52,.18), 0 1px 3px rgba(0,0,0,.1);
+  }
+  .graph-controls button {
+    height: 32px;
+    min-width: 32px;
+    padding: 0 .5rem;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ink-strong);
+    font-size: .78rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .28rem;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background .15s ease, color .15s ease, transform .12s ease;
+  }
+  .graph-controls button:active { transform: scale(0.94); }
+  .graph-controls .gc-fit svg {
+    width: 14px;
+    height: 14px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2.1;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+  }
+  .graph-controls .gc-sep {
+    width: 1px;
+    height: 20px;
+    background: var(--border);
+    margin: 0 2px;
+  }
+  .graph-controls .zoom-btn {
+    font-size: 1rem;
+    padding: 0;
+  }
+  .fit-label-short { display: none; }
 
-    .subtitle {
-      margin-top: 0.3rem;
-      font-size: 0.9rem;
-      color: rgba(148, 163, 184, 0.85);
-    }
+  .fs-fab {
+    position: absolute;
+    right: calc(18px + env(safe-area-inset-right, 0px));
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    z-index: 60;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--fab-bg);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: var(--ink-strong);
+    box-shadow: 0 4px 14px rgba(19,34,52,.16), 0 1px 3px rgba(0,0,0,.08);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform .16s ease, box-shadow .16s ease, background .16s ease, color .16s ease;
+  }
+  .fs-fab:active { transform: translateY(0); }
+  .fs-fab svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
 
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35rem;
-      padding: 0.45rem 0.85rem;
-      border-radius: 9999px;
-      border: 1px solid rgba(148, 163, 184, 0.2);
-      background: rgba(255, 255, 255, 0.03);
-      color: #cbd5e1;
-      font-family: inherit;
-      font-size: 0.82rem;
-      text-decoration: none;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
-    }
+  .focus-pill {
+    position: absolute;
+    left: 50%;
+    bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%) translateY(14px) scale(0.96);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    z-index: 60;
+    display: inline-flex;
+    align-items: center;
+    gap: .55rem;
+    padding: .42rem .55rem .42rem .9rem;
+    border-radius: 999px;
+    background: rgba(29,53,82,.94);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #fff;
+    font-size: .78rem;
+    font-weight: 700;
+    box-shadow: 0 6px 20px rgba(19,34,52,.28);
+    border: 1px solid rgba(255,255,255,.18);
+    transition: opacity .24s ease, transform .28s cubic-bezier(0.22, 1, 0.36, 1), visibility .24s ease;
+  }
+  .focus-pill.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+  .focus-pill button {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255,255,255,.18);
+    color: #fff;
+    font-size: .95rem;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: background .15s ease, transform .12s ease;
+  }
+  .focus-pill button:active { transform: scale(0.92); }
 
-    .btn:disabled {
-      opacity: 0.55;
-      cursor: wait;
+  @media (max-width: 640px) {
+    header { padding: .35rem .6rem; gap: .38rem; }
+    header h1 { font-size: .95rem; }
+    .view-tab { padding: .2rem .55rem; font-size: .72rem; }
+    .toolbar { padding: .34rem .5rem; gap: .3rem; }
+    .toolbar button { padding: .3rem .46rem; font-size: .74rem; }
+    .toolbar input[type="search"] { padding: .32rem .5rem; }
+    .filter-bar {
+      padding: .3rem .5rem .38rem;
+      justify-content: flex-start;
+      max-height: 240px;
     }
+    .graph-controls {
+      left: calc(12px + env(safe-area-inset-left, 0px));
+      bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    }
+    .graph-controls button { height: 34px; min-width: 30px; padding: 0 .4rem; }
+    .graph-controls .zoom-lbl { min-width: 36px; font-size: .73rem; }
+    .fit-label-long { display: none; }
+    .fit-label-short { display: inline; }
+    .fs-fab {
+      right: calc(12px + env(safe-area-inset-right, 0px));
+      bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    }
+    .focus-pill {
+      bottom: calc(66px + env(safe-area-inset-bottom, 0px));
+    }
+    .legend-popover {
+      top: 48px;
+      right: 10px;
+      width: calc(100vw - 20px);
+    }
+  }
+  #canvas {
+    transform-origin: top left;
+    position: relative;
+    will-change: transform, opacity;
+    transition: transform .36s cubic-bezier(0.22, 1, 0.36, 1), opacity .24s ease, margin .34s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #canvas.pinching { transition: none; }
+  #canvas.is-reflowing { opacity: 0; }
+  #treeSvg {
+    position: absolute; top: 0; left: 0;
+    pointer-events: none;
+    overflow: visible;
+    z-index: 1;
+    shape-rendering: geometricPrecision;
+  }
+  #treeSvg path {
+    fill: none;
+    stroke: var(--line);
+    stroke-width: var(--line-w, 2px);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: opacity .26s ease, stroke .2s ease, stroke-width .2s ease;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+  #treeSvg path.line-root     { stroke: var(--accent); }
+  #treeSvg path.line-paternal { stroke: var(--pat); }
+  #treeSvg path.line-maternal { stroke: var(--mat); }
+  #treeSvg path.hit {
+    fill: none;
+    stroke: transparent;
+    stroke-width: 14;
+    pointer-events: stroke;
+    cursor: pointer;
+  }
+  @media (hover: hover) {
+    .theme-btn:hover { background: rgba(255,255,255,.24); border-color: rgba(255,255,255,.5); }
+    .toolbar button:hover, .filter-bar button:hover, .dd-sel-wrap:hover { background: var(--surface-alt); }
+    .ms-item:hover { background: var(--surface-alt); }
+    .ms-item.is-disabled:hover { background: transparent; }
+    .fs-fab:hover {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(19,34,52,.24);
+    }
+    .graph-controls button:hover { background: var(--surface-alt); }
+    .legend-close-btn:hover { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .focus-pill button:hover { background: rgba(255,255,255,.32); }
+    .pid:hover { background: var(--navy); color: #fff; }
+    .src:hover { background: #1a497c; color: #fff; }
+    .jump-btn:hover { background: #2b6f5c; color: #fff; border-color: #2b6f5c; }
+  }
+  @media (pointer: coarse) {
+    #treeSvg path.hit { stroke-width: 28; }
+    .toolbar input[type="search"], .dd-sel-wrap select { font-size: 16px; }
+    button, summary, .ms-item, .dd-sel-wrap, .fs-fab, .graph-controls button, .focus-pill button { -webkit-tap-highlight-color: transparent; }
+  }
+  #treeSvg circle.m-dot {
+    fill: var(--line);
+    stroke: var(--line);
+    stroke-width: 1.5;
+    r: var(--dot-r, 4px);
+    transition: opacity .2s ease, fill .16s ease, stroke .16s ease;
+  }
+  #treeSvg circle.m-dot.line-root     { fill: var(--accent); stroke: var(--accent); }
+  #treeSvg circle.m-dot.line-paternal { fill: var(--pat); stroke: var(--pat); }
+  #treeSvg circle.m-dot.line-maternal { fill: var(--mat); stroke: var(--mat); }
+  #treeSvg circle.m-dot.dim { opacity: 0.12; }
+  #treeSvg circle.m-dot.lit { opacity: 1; stroke-width: 2.5; }
+  #treeSvg path.lit { stroke-width: var(--line-w-lit, 3.4px); opacity: 1; }
+  #treeSvg path.dim { opacity: 0.12; }
 
-    @media (hover: hover) {
-      .btn:hover:not(:disabled) {
-        background: rgba(255, 255, 255, 0.075);
-        border-color: rgba(224, 242, 254, 0.32);
-        color: #f8fafc;
-      }
-    }
+  /* ===== Individual Cards ===== */
+  .node-wrap {
+    position: absolute;
+    top: 0; left: 0;
+    z-index: 2;
+    transition: opacity .2s ease;
+  }
+  .node-wrap.is-open { z-index: 30; }
+  .node-wrap.dim { opacity: 0.22; }
+  .node-wrap.lit .card { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(140,94,53,.35), 0 6px 18px rgba(31,54,82,.16); }
 
-    [hidden] {
-      display: none !important;
-    }
+  .card {
+    width: 196px;
+    min-height: 120px;
+    height: 120px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: 4px solid var(--pat);
+    border-radius: 7px;
+    box-shadow: 0 2px 6px rgba(0,0,0,.18);
+    text-align: left;
+    overflow: hidden;
+    transition: width .26s cubic-bezier(0.22,1,0.36,1), height .26s cubic-bezier(0.22,1,0.36,1), box-shadow .22s ease, border-color .22s ease, background .28s ease;
+  }
+  .card.expanded { width: 310px; box-shadow: 0 10px 28px rgba(0,0,0,.35); border-color: var(--pat); }
+  .card.side-root     { border-top-color: var(--accent); background: var(--card-root-bg); }
+  .card.side-paternal { border-top-color: var(--pat); }
+  .card.side-maternal { border-top-color: var(--mat); }
+  .card.side-unknown  { border: 1.5px dashed var(--card-unk-bd); border-top: 4px solid var(--card-unk-bd); background: var(--card-unk-bg); color: var(--muted); }
+  .card.matched       { outline: 3px solid var(--accent); }
 
-    .auth-box {
-      max-width: 420px;
-      margin: 4rem auto;
-      padding: 1.5rem;
-      border-radius: 1rem;
-      border: 1px solid rgba(148, 163, 184, 0.16);
-      background: rgba(255, 255, 255, 0.025);
-    }
+  details.nd > summary {
+    list-style: none;
+    padding: .42rem .55rem .3rem;
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  details.nd > summary::-webkit-details-marker { display: none; }
+  .role {
+    display: inline-block;
+    font-size: .59rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em;
+    color: var(--muted); background: var(--surface-alt); padding: .08rem .35rem; border-radius: 999px;
+    margin-bottom: .16rem;
+  }
+  .role.pat  { background: var(--role-pat-bg); color: var(--pat); }
+  .role.mat  { background: var(--role-mat-bg); color: var(--mat); }
+  .role.root { background: var(--role-root-bg); color: var(--role-root-tx); }
+  .role.unk  { background: var(--role-unk-bg); color: var(--role-unk-tx); }
+  .name  { display: block; font-weight: 700; font-size: .83rem; color: var(--ink-strong); line-height: 1.24; }
+  .card.side-unknown .name { color: var(--card-unk-tx); font-style: italic; font-weight: 600; }
+  .dates { display: block; font-size: .71rem; color: var(--muted); margin-top: .1rem; }
 
-    .auth-box label {
-      display: block;
-      font-size: 0.88rem;
-      color: #cbd5e1;
-      margin-bottom: 0.55rem;
-    }
+  .actions {
+    display: flex; align-items: center; gap: .25rem;
+    padding: .26rem .55rem .36rem;
+    border-top: 1px dashed var(--border);
+    margin-top: .12rem;
+  }
+  .pid {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .67rem;
+    background: var(--pid-bg); color: var(--ink-strong); padding: .08rem .32rem; border-radius: 4px; text-decoration: none;
+  }
+  .badge { font-size: .65rem; font-weight: 700; padding: .09rem .38rem; border-radius: 999px; margin-left: auto; white-space: nowrap; }
+  .u-low  { background: var(--green-bg); color: var(--green-tx); }
+  .u-prob { background: var(--blue-bg);  color: var(--blue-tx); }
+  .u-med  { background: var(--amber-bg); color: var(--amber-tx); }
+  .u-high { background: var(--red-bg);   color: var(--red-tx); }
 
-    .auth-row {
-      display: flex;
-      gap: 0.5rem;
-    }
+  .body {
+    padding: .42rem .65rem .62rem;
+    border-top: 1px solid var(--surface-alt);
+    font-size: .78rem;
+    background: var(--body-bg);
+    color: var(--text);
+    max-height: 420px;
+    overflow-y: auto;
+  }
+  .body p { margin: .25rem 0; }
+  .kv div { margin: .18rem 0; }
+  .kv b { color: var(--ink-strong); }
+  .quote { margin: .32rem 0; padding: .34rem .5rem; border-left: 3px solid var(--accent); background: var(--bg); font-style: italic; font-size: .74rem; }
+  .unc   { margin: .32rem 0; padding: .3rem .48rem; border-radius: 4px; font-size: .74rem; background: var(--amber-bg); color: var(--unc-amber-tx); border-left: 3px solid #c98a00; }
+  .unc.high { background: var(--red-bg); color: var(--unc-red-tx); border-left-color: #b52f22; }
+  .unc.prob { background: var(--blue-bg); color: var(--unc-blue-tx); border-left-color: #2b6cb0; }
+  .srcs { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .38rem; }
+  .srcs-lbl { width: 100%; font-size: .65rem; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  .src { font-size: .7rem; padding: .14rem .4rem; border-radius: 4px; border: 1px solid var(--src-bd); background: var(--src-bg); color: var(--src-tx); text-decoration: none; }
+  .src.will { background: var(--src-will-bg); border-color: var(--src-will-bd); color: var(--src-will-tx); }
+  .src.obit { background: var(--src-obit-bg); border-color: var(--src-obit-bd); color: var(--src-obit-tx); }
+  .src.warn { background: var(--src-warn-bg); border-color: var(--src-warn-bd); color: var(--src-warn-tx); }
+  .src.arch { background: var(--src-arch-bg); border-color: var(--src-arch-bd); color: var(--src-arch-tx); }
+  .jump-btn {
+    position: absolute;
+    z-index: 12;
+    font-size: .72rem; font-weight: 700;
+    padding: .22rem .6rem; border-radius: 999px;
+    border: 1px solid #9ec4b6; background: #eaf5f0; color: #1c5746;
+    cursor: pointer; white-space: nowrap;
+    box-shadow: 0 2px 5px rgba(0,0,0,.06);
+  }
 
-    .auth-row input {
-      flex: 1;
-      min-width: 0;
-      padding: 0.55rem 0.85rem;
-      border-radius: 9999px;
-      border: 1px solid rgba(148, 163, 184, 0.22);
-      background: rgba(15, 23, 42, 0.75);
-      color: #f8fafc;
-      font-family: inherit;
-      font-size: 16px;
-      outline: none;
-    }
+  /* ===== Map View ===== */
+  #mapView { display: flex; flex-direction: column; height: calc(100vh - 46px); height: calc(100dvh - 46px); min-height: 520px; }
+  .map-bar { background: var(--surface); border-bottom: 1px solid var(--border); padding: .5rem .85rem; display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+  .map-bar button { padding: .34rem .62rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font-size: .78rem; font-weight: 600; cursor: pointer; }
+  .map-bar button.primary { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .map-chip { display: inline-flex; align-items: center; gap: 4px; padding: .2rem .55rem; border-radius: 999px; font-size: .72rem; font-weight: 700; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; }
+  .map-chip.off { opacity: .35; }
+  .map-layout { flex: 1; display: flex; min-height: 0; position: relative; }
+  #worldMap { flex: 1; background: var(--bg); }
+  [data-theme="dark"] .leaflet-tile-pane { filter: brightness(0.82) contrast(1.06) saturate(0.9); }
+  .map-side { width: 300px; background: var(--surface); border-left: 1px solid var(--border); overflow-y: auto; padding: .7rem; font-size: .8rem; color: var(--text); }
+  .map-side h3 { margin: 0 0 .35rem; font-family: Georgia, serif; color: var(--ink-strong); font-size: .96rem; }
+  .jour-card { border: 1px solid var(--border); border-left: 4px solid var(--pat); border-radius: 6px; padding: .42rem .55rem; margin-bottom: .4rem; background: var(--bg); cursor: pointer; }
+  .jour-card.active { background: var(--surface); outline: 2px solid var(--accent); }
+  .jour-card b { display: block; color: var(--ink-strong); font-size: .8rem; }
+  .jour-card span { display: block; color: var(--muted); font-size: .71rem; }
+  .step-banner { position: absolute; bottom: 14px; left: 14px; z-index: 500; background: rgba(29,53,82,.94); color: #fff; padding: .5rem .8rem; border-radius: 7px; font-size: .8rem; max-width: 390px; border-left: 4px solid var(--accent); }
 
-    .auth-row input:focus {
-      border-color: rgba(56, 189, 248, 0.55);
-    }
+  .hidden { display: none !important; }
+  [hidden] { display: none !important; }
 
-    .auth-error {
-      margin-top: 0.65rem;
-      font-size: 0.82rem;
-      color: #fca5a5;
-    }
-  </style>
+
+  /* ===== Auth Gate ===== */
+  .auth-screen {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    background: var(--bg);
+    background-image:
+      radial-gradient(ellipse 65% 50% at 50% 0%, rgba(56, 189, 248, 0.08), transparent 70%),
+      radial-gradient(ellipse 60% 45% at 50% 100%, rgba(99, 102, 241, 0.06), transparent 75%);
+  }
+  .auth-card {
+    width: 100%;
+    max-width: 420px;
+    padding: 1.6rem;
+    border-radius: 1rem;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, .28);
+  }
+  .auth-card-hdr {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: .75rem;
+    margin-bottom: 1.25rem;
+    padding-bottom: .9rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .auth-card-hdr h1 {
+    margin: 0;
+    font-family: Georgia, serif;
+    font-size: 1.45rem;
+    color: var(--ink-strong);
+  }
+  .auth-card-hdr p {
+    margin: .25rem 0 0;
+    font-size: .84rem;
+    color: var(--muted);
+  }
+  .auth-back {
+    padding: .3rem .7rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-alt);
+    color: var(--text);
+    text-decoration: none;
+    font-size: .78rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .auth-form label {
+    display: block;
+    font-size: .86rem;
+    color: var(--text);
+    margin-bottom: .5rem;
+    font-weight: 600;
+  }
+  .auth-row {
+    display: flex;
+    gap: .5rem;
+  }
+  .auth-row input {
+    flex: 1;
+    min-width: 0;
+    padding: .5rem .8rem;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 16px;
+    outline: none;
+  }
+  .auth-row input:focus {
+    border-color: var(--pat);
+  }
+  .auth-row button {
+    padding: .5rem .95rem;
+    border-radius: 8px;
+    border: 1px solid var(--navy);
+    background: var(--navy);
+    color: #fff;
+    font-size: .84rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .auth-row button:disabled {
+    opacity: .6;
+    cursor: wait;
+  }
+  .auth-error {
+    margin: .65rem 0 0;
+    font-size: .8rem;
+    color: var(--red-tx);
+  }
+  #appShell {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+  }
+  body.tree-mode #appShell {
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+</style>
 </head>
 <body>
-  <div class="container">
-    <header>
+
+<main id="authScreen" class="auth-screen">
+  <div class="auth-card">
+    <div class="auth-card-hdr">
       <div>
         <h1>Family Tree</h1>
-        <p class="subtitle">Private Muncks genealogy chart &amp; migration map</p>
+        <p>Private genealogy chart &amp; migration map</p>
       </div>
-      <a class="btn" href="/">← Back</a>
-    </header>
-
-    <form id="auth-form" class="auth-box" autocomplete="off">
-      <label for="key-input">Enter password to view the family tree</label>
+      <a class="auth-back" href="/">← Back</a>
+    </div>
+    <form id="authForm" class="auth-form" autocomplete="off">
+      <label for="keyInput">Enter password to view the family tree</label>
       <div class="auth-row">
-        <input id="key-input" type="password" placeholder="Password" required />
-        <button id="submit-btn" class="btn" type="submit">Unlock</button>
+        <input id="keyInput" type="password" placeholder="Password" required />
+        <button id="submitBtn" type="submit">Unlock</button>
       </div>
-      <p id="auth-error" class="auth-error" hidden></p>
+      <p id="authError" class="auth-error" hidden></p>
     </form>
   </div>
+</main>
 
-  <script>
-    (() => {
-      // Update this URL after deploying your Cloudflare Worker:
-      const ENDPOINT = "https://family-tree.jpmuncks.workers.dev";
-      const STORAGE_KEY = "family_tree_read_key";
+<div id="appShell" hidden>
 
-      const authForm = document.getElementById("auth-form");
-      const keyInput = document.getElementById("key-input");
-      const submitBtn = document.getElementById("submit-btn");
-      const authError = document.getElementById("auth-error");
 
-      async function loadTree(key) {
-        authError.hidden = true;
-        submitBtn.disabled = true;
-        submitBtn.textContent = "Loading…";
-        try {
-          const res = await fetch(ENDPOINT, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ key }),
-            cache: "no-store"
-          });
-          if (res.status === 401) {
-            sessionStorage.removeItem(STORAGE_KEY);
-            authError.textContent = "Incorrect password. Please try again.";
-            authError.hidden = false;
-            submitBtn.disabled = false;
-            submitBtn.textContent = "Unlock";
-            return;
+<header>
+  <h1 id="hdrTitle">Family Tree</h1>
+  <p>Strict non-overlapping couple-unit layout: <strong>every parent sits upward, every child sits downward</strong>.</p>
+  <div class="hdr-actions">
+    <div class="view-tabs">
+      <button type="button" class="view-tab active" id="tabTree" onclick="switchView('tree')">🌳 Family Tree</button>
+      <button type="button" class="view-tab" id="tabMap" onclick="switchView('map')">🗺️ World Migration Map</button>
+    </div>
+    <button type="button" id="themeBtn" class="theme-btn" onclick="toggleTheme()" title="Switch to light mode" aria-label="Switch to light mode">
+      <svg id="iconSun" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="4"/>
+        <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/>
+      </svg>
+      <svg id="iconMoon" class="hidden" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<div id="treeView">
+  <div class="toolbar-shell">
+    <div class="toolbar">
+      <input type="search" id="search" placeholder="Search name, place, PID..." aria-label="Search family tree" />
+      <button type="button" id="filterToggleBtn" class="filter-btn is-open" aria-expanded="true" aria-controls="filterBar" title="Toggle filters" aria-label="Toggle filters" onclick="toggleFilterBar()">
+        <svg class="f-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+        <span>Filters</span>
+        <span id="filterCount" class="filter-count hidden" aria-hidden="true">0</span>
+        <svg class="f-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <button type="button" id="legendToggleBtn" class="legend-btn" aria-expanded="false" aria-controls="legendPopover" title="Open legend" aria-label="Open legend" onclick="toggleLegend(event)">
+        <svg class="l-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 11v5"/>
+          <path d="M12 8h.01"/>
+        </svg>
+        <span>Legend</span>
+      </button>
+    </div>
+    <div id="filterBar" class="filter-bar is-overflow-visible">
+      <div id="filterControls">
+        <div class="dd-sel-wrap">
+          <span id="branchFilterLbl">Lines Shown: Both</span>
+          <span class="dd-caret" aria-hidden="true">▾</span>
+          <select id="branchFilter" aria-label="Lines Shown">
+            <option value="all" selected>Both</option>
+            <option value="paternal">Paternal</option>
+            <option value="maternal">Maternal</option>
+          </select>
+        </div>
+        <div class="dd-sel-wrap">
+          <span id="genFilterLbl">Oldest Generation Shown: All</span>
+          <span class="dd-caret" aria-hidden="true">▾</span>
+          <select id="genFilter" aria-label="Oldest Generation Shown"></select>
+        </div>
+        <div class="ms-wrap" id="relWrap">
+          <button type="button" id="relBtn" class="ms-btn" aria-haspopup="true" aria-expanded="false" onclick="toggleRelMenu(event)">Relationships Shown: All ▾</button>
+          <div id="relMenu" class="ms-menu" role="group" aria-label="Relationships Shown">
+            <label class="ms-item" for="chkAuntsUncles">
+              <input type="checkbox" id="chkAuntsUncles" checked />
+              <span>Show Aunts and Uncles</span>
+            </label>
+            <label class="ms-item ms-indent" id="lblCousins" for="chkCousins">
+              <input type="checkbox" id="chkCousins" checked />
+              <span>Show Cousins</span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="legendPopover" class="legend-popover" role="dialog" aria-modal="false" aria-labelledby="legendTitle">
+    <div class="legend-pop-hdr">
+      <h2 id="legendTitle">Legend</h2>
+      <button type="button" id="legendCloseBtn" class="legend-close-btn" onclick="closeLegend()" title="Close legend" aria-label="Close legend">×</button>
+    </div>
+    <div class="legend-sec-title">Family Lines &amp; Cards</div>
+    <div class="legend-lines-grid">
+      <span class="legend-line-item"><i class="dot" style="background:var(--accent)"></i>Subject</span>
+      <span class="legend-line-item"><i class="dot" style="background:var(--pat)"></i>Paternal Line</span>
+      <span class="legend-line-item"><i class="dot" style="background:var(--mat)"></i>Maternal Line</span>
+      <span class="legend-line-item"><span class="legend-unk-swatch" aria-hidden="true"></span>Unknown Spouse</span>
+    </div>
+    <div class="legend-count">People shown: <strong id="totalCount">—</strong></div>
+    <div class="legend-sec-title">Uncertainty Score</div>
+    <div class="legend-unc-list">
+      <div class="legend-unc-row">
+        <span class="badge u-low">9–10/10 Verified</span>
+        <span>Well-documented with primary records (vital, census, probate, or obituary).</span>
+      </div>
+      <div class="legend-unc-row">
+        <span class="badge u-prob">7–8/10 Strong</span>
+        <span>Strongly supported; minor duplicate PID, spelling, or date discrepancy remains.</span>
+      </div>
+      <div class="legend-unc-row">
+        <span class="badge u-med">4–6/10 Maybe</span>
+        <span>Tentative link based on indirect evidence; needs further primary verification.</span>
+      </div>
+      <div class="legend-unc-row">
+        <span class="badge u-high">0–3/10 Conflict</span>
+        <span>Conflicting or unverified sources; treat relationship or dates with caution.</span>
+      </div>
+    </div>
+  </div>
+  <div id="viewport">
+    <div id="canvas">
+      <svg id="treeSvg"></svg>
+      <div id="nodesHost"></div>
+    </div>
+  </div>
+  <div class="graph-controls" role="group" aria-label="Zoom and view controls">
+    <button type="button" class="gc-fit" onclick="fitToScreen()" title="Fit to Screen" aria-label="Fit to Screen">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="16" rx="2"/>
+        <rect x="7" y="8" width="10" height="8" rx="1"/>
+      </svg>
+      <span class="fit-label-long">Fit to Screen</span>
+      <span class="fit-label-short">Fit</span>
+    </button>
+    <span class="gc-sep" aria-hidden="true"></span>
+    <button type="button" class="zoom-btn" onclick="zoomBy(-0.1)" title="Zoom out" aria-label="Zoom out">−</button>
+    <span class="zoom-lbl" id="zoomLbl" aria-live="polite">100%</span>
+    <button type="button" class="zoom-btn" onclick="zoomBy(0.1)" title="Zoom in" aria-label="Zoom in">+</button>
+  </div>
+  <div id="focusPill" class="focus-pill" role="status" aria-live="polite">
+    <span>Return to Original View</span>
+    <button type="button" onclick="exitConnectionFocus()" title="Return to Original View (Esc)" aria-label="Return to Original View">×</button>
+  </div>
+  <button type="button" id="fsBtn" class="fs-fab" onclick="toggleFullscreen()" title="Full screen" aria-label="Toggle full screen">
+    <svg id="fsIconEnter" viewBox="0 0 24 24" aria-hidden="true">
+      <polyline points="15 3 21 3 21 9"/>
+      <polyline points="9 21 3 21 3 15"/>
+      <line x1="21" y1="3" x2="14" y2="10"/>
+      <line x1="3" y1="21" x2="10" y2="14"/>
+    </svg>
+    <svg id="fsIconExit" class="hidden" viewBox="0 0 24 24" aria-hidden="true">
+      <polyline points="4 14 10 14 10 20"/>
+      <polyline points="20 10 14 10 14 4"/>
+      <line x1="14" y1="10" x2="21" y2="3"/>
+      <line x1="3" y1="21" x2="10" y2="14"/>
+    </svg>
+  </button>
+</div>
+
+<div id="mapView" class="hidden">
+  <div class="map-bar">
+    <button type="button" class="primary" onclick="mapPreset('world')">World</button>
+    <button type="button" onclick="mapPreset('atlantic')">Europe → US</button>
+    <button type="button" onclick="mapPreset('midatlantic')">MD / VA / DC</button>
+    <button type="button" onclick="mapPreset('newengland')">New England</button>
+    <button type="button" id="playBtn" onclick="togglePlayMigration()">▶ Play Journey</button>
+    <span id="mapChips" style="display:flex;flex-wrap:wrap;gap:.3rem;margin-left:auto;"></span>
+  </div>
+  <div class="map-layout">
+    <div id="worldMap"></div>
+    <div class="map-side">
+      <h3 id="mapHeading">Migration Paths</h3>
+      <p style="margin:0 0 .5rem;color:var(--muted);font-size:.73rem;">Click any person to fly along their birth → life stops → death route.</p>
+      <div id="journeyList"></div>
+    </div>
+    <div id="stepBanner" class="step-banner hidden"></div>
+  </div>
+</div>
+
+
+</div>
+
+<script>
+
+const ENDPOINT = window.FAMILY_TREE_ENDPOINT || "https://family-tree.jpmuncks.workers.dev";
+const STORAGE_KEY = "family_tree_read_key";
+
+const fsTree = pid => `https://www.familysearch.org/en/tree/person/details/${pid}`;
+const fsArk  = id  => `https://www.familysearch.org/ark:/61903/1:1:${id}`;
+const fsImg  = id  => `https://www.familysearch.org/ark:/61903/3:1:${id}?view=fullText`;
+
+let META = {};
+let P = {};
+let PEDIGREE_UNITS = [];
+let COUSIN_EXTRAS = {};
+let LINE_META = {};
+let JOURNEYS = [];
+let appInitialized = false;
+
+// ======================== LAYOUT CONSTANTS (NO TUCKING, ZERO OVERLAPS!) ========================
+const CARD_W = 196;
+const CARD_H = 120;       // exact uniform collapsed card height (zero gaps!)
+const COUPLE_GAP = 28;    // clean horizontal marriage bar gap between Husband & Wife
+const KID_GAP = COUPLE_GAP; // match sibling child-group spacing to spouse spacing
+const UNIT_GAP = 42;      // generous horizontal gap between adjacent sibling/parent units
+const GEN_GAP = 64;       // clean vertical channel between generations
+const STACK_GAP = 14;     // vertical spacing between leaf-only siblings
+
+const DEFAULT_MAX_GEN = 3; // Great-Grandparents
+let branchFilter = "all";
+let maxGenFilter = DEFAULT_MAX_GEN;   // null = All Generations, integer >= 1 = max pedigree depth
+let showAuntsUncles = true;
+let showCousins = true;
+let placed = [];          // { key, person, side, x, y, w, h }
+let edges = [];           // { fromKeys, toKeys, d, dot?, line }
+let stageW = 1200, stageH = 800;
+
+function genLabel(depth) {
+  if (depth === 1) return "Parents";
+  if (depth === 2) return "Grandparents";
+  if (depth === 3) return "Great-Grandparents";
+  return `${depth - 2}× Great-Grandparents`;
+}
+
+function initGenFilter() {
+  const sel = document.getElementById("genFilter");
+  if (!sel) return;
+  const maxDepth = pedMaxGen(PEDIGREE_UNITS[0]);
+  const opts = [];
+  for (let d = 1; d < maxDepth; d++) {
+    opts.push(`<option value="${d}"${d === DEFAULT_MAX_GEN ? " selected" : ""}>${genLabel(d)}</option>`);
+  }
+  opts.push(`<option value="all">All</option>`);
+  sel.innerHTML = opts.join("");
+  updateGenLabel();
+}
+
+function updateBranchLabel() {
+  const lbl = document.getElementById("branchFilterLbl");
+  const sel = document.getElementById("branchFilter");
+  if (!lbl || !sel) return;
+  const txt = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : "Both";
+  lbl.textContent = `Lines Shown: ${txt}`;
+}
+
+function updateGenLabel() {
+  const lbl = document.getElementById("genFilterLbl");
+  const sel = document.getElementById("genFilter");
+  if (!lbl || !sel) return;
+  const txt = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : "All";
+  lbl.textContent = `Oldest Generation Shown: ${txt}`;
+}
+
+function updateFilterBadge() {
+  const badge = document.getElementById("filterCount");
+  if (!badge) return;
+  let active = 0;
+  if (branchFilter !== "all") active++;
+  if (maxGenFilter !== DEFAULT_MAX_GEN) active++;
+  if (!showAuntsUncles || !showCousins) active++;
+  badge.textContent = String(active);
+  badge.classList.toggle("hidden", active === 0);
+}
+
+let filterOverflowTimer = null;
+function toggleFilterBar() {
+  const bar = document.getElementById("filterBar");
+  const btn = document.getElementById("filterToggleBtn");
+  if (!bar || !btn) return;
+  const willCollapse = !bar.classList.contains("is-collapsed");
+  clearTimeout(filterOverflowTimer);
+  if (willCollapse) {
+    closeRelMenu();
+    bar.classList.remove("is-overflow-visible");
+    bar.classList.add("is-collapsed");
+  } else {
+    bar.classList.remove("is-collapsed");
+    filterOverflowTimer = setTimeout(() => {
+      if (!bar.classList.contains("is-collapsed")) bar.classList.add("is-overflow-visible");
+    }, 340);
+  }
+  btn.classList.toggle("is-open", !willCollapse);
+  btn.setAttribute("aria-expanded", String(!willCollapse));
+}
+
+let reflowTimer = null;
+function smoothRenderEverything() {
+  const canvas = document.getElementById("canvas");
+  if (!canvas) { renderEverything(); return; }
+  clearTimeout(reflowTimer);
+  canvas.classList.add("is-reflowing");
+  reflowTimer = setTimeout(() => {
+    renderEverything();
+    requestAnimationFrame(() => {
+      canvas.classList.remove("is-reflowing");
+    });
+  }, 150);
+}
+
+function prunePedUnit(unit, depth, maxGen) {
+  if (!unit) return null;
+  if (maxGen !== null && depth >= maxGen) {
+    return { ...unit, up: undefined };
+  }
+  if (!unit.up) return unit;
+  const newUp = {};
+  for (const [k, sub] of Object.entries(unit.up)) {
+    newUp[k] = prunePedUnit(sub, depth + 1, maxGen);
+  }
+  return { ...unit, up: newUp };
+}
+
+function getActiveRootUnit() {
+  const root = PEDIGREE_UNITS[0];
+  let sliced = root;
+  if (branchFilter === "paternal") {
+    const patId = META.paternalRootId || root.parents[0];
+    sliced = { ...root, up: { [patId]: root.up[patId] } };
+  } else if (branchFilter === "maternal") {
+    const matId = META.maternalRootId || root.parents[1];
+    sliced = { ...root, up: { [matId]: root.up[matId] } };
+  }
+  return maxGenFilter === null ? sliced : prunePedUnit(sliced, 1, maxGenFilter);
+}
+
+function uBadge(s) {
+  const c = 10 - s;
+  if (c >= 9) return `<span class="badge u-low">${c}/10</span>`;
+  if (c >= 7) return `<span class="badge u-prob">${c}/10</span>`;
+  if (c >= 4) return `<span class="badge u-med">${c}/10</span>`;
+  return `<span class="badge u-high">${c}/10</span>`;
+}
+
+function buildCardHtml(instKey, person, x, y, effSide) {
+  const side = effSide || person.side;
+  const roleCls = side === "paternal" ? "pat" : (side === "maternal" ? "mat" : (side === "root" ? "root" : (side === "unknown" ? "unk" : "")));
+  const allSrcs = [
+    ...(person.pid ? [{ label: `Tree: ${person.pid}`, url: fsTree(person.pid) }] : []),
+    ...(person.sources || [])
+  ];
+  const kvHtml = person.kv ? `<div class="kv">${Object.entries(person.kv).map(([k,v]) => `<div><b>${k}:</b> ${v}</div>`).join("")}</div>` : "";
+  const quoteHtml = person.quote ? `<div class="quote">${person.quote}</div>` : "";
+  const cert = 10 - person.unc;
+  const uncHtml = person.uncNote ? `<div class="unc ${cert <= 3 ? "high" : (cert >= 7 ? "prob" : "")}"><b>Certainty (${cert}/10):</b> ${person.uncNote}</div>` : "";
+  const noteHtml = person.notes ? `<p>${person.notes}</p>` : "";
+  const srcHtml = allSrcs.length ? `<div class="srcs"><div class="srcs-lbl">Primary Sources (${allSrcs.length})</div>${allSrcs.map(s => `<a class="src ${s.cls || ""}" target="_blank" rel="noopener" href="${s.url}">↗ ${s.label}</a>`).join("")}</div>` : "";
+
+  return `<div class="node-wrap" id="nw-${instKey}" style="transform:translate(${Math.round(x)}px,${Math.round(y)}px)" onmouseenter="hl('${instKey}')" onmouseleave="hlClear()">
+    <div class="card side-${side}" id="cd-${instKey}">
+      <details class="nd" ontoggle="onToggle('${instKey}', this.open)">
+        <summary>
+          <span class="role ${roleCls}">${person.role}</span>
+          <span class="name">${person.name}</span>
+          <span class="dates">${person.dates}</span>
+        </summary>
+        ${(kvHtml || quoteHtml || uncHtml || noteHtml || srcHtml) ? `<div class="body">${kvHtml}${quoteHtml}${uncHtml}${noteHtml}${srcHtml}</div>` : ""}
+      </details>
+      <div class="actions">
+        ${person.pid ? `<a class="pid" target="_blank" rel="noopener" href="${fsTree(person.pid)}">${person.pid}</a>` : `<span style="font-size:.66rem;color:var(--muted);">${person.side === "unknown" ? "Placeholder" : "No PID"}</span>`}
+        ${person.side === "unknown" ? "" : uBadge(person.unc)}
+      </div>
+    </div>
+  </div>`;
+}
+
+// ---------- Measure Pedigree Box Width (reserving dedicated non-overlapping pockets for attached cousins!) ----------
+function getExtras(hId) {
+  if (!showAuntsUncles) return [];
+  const raw = COUSIN_EXTRAS[hId] || [];
+  if (!raw.length) return [];
+  if (showCousins) return raw;
+  return raw.map(node => isLeafChild(node) ? node : { parents: node.parents, blood: node.blood, kids: [] });
+}
+function extrasWidth(hId) {
+  const ex = getExtras(hId);
+  if (!ex.length) return 0;
+  return ex.reduce((acc, k) => acc + descWidth(k), 0) + KID_GAP * Math.max(0, ex.length - 1);
+}
+function pedWidth(unit) {
+  const pairW = CARD_W * 2 + COUPLE_GAP;
+  const exW = extrasWidth(unit.parents[0]);
+  const topW = unit.up
+    ? unit.parents.map(pid => unit.up[pid] ? pedWidth(unit.up[pid]) : CARD_W).reduce((a, b) => a + b, 0) + UNIT_GAP
+    : pairW;
+  // Reserve full pocket width BESIDE the couple so attached cousin trees expand downward freely with ZERO overlap!
+  return Math.max(pairW, topW) + (exW ? UNIT_GAP + exW : 0);
+}
+function pedMaxGen(unit) {
+  if (!unit.up) return 1;
+  return 1 + Math.max(...unit.parents.map(pid => unit.up[pid] ? pedMaxGen(unit.up[pid]) : 0));
+}
+
+// ---------- Measure Downward Descendant Tree Width (Parents centered over ALL children!) ----------
+function isLeafChild(c) { return typeof c === "string"; }
+function isSpousePlaceholder(pid) {
+  const r = (P[pid] && P[pid].role) || "";
+  return r === "Spouse" || r === "Unknown Spouse";
+}
+function getBloodIdx(node) {
+  if (node.blood === 0 || node.blood === 1) return node.blood;
+  const hIsSp = isSpousePlaceholder(node.parents[0]);
+  const wIsSp = isSpousePlaceholder(node.parents[1]);
+  if (hIsSp && !wIsSp) return 1;
+  if (wIsSp && !hIsSp) return 0;
+  return 0;
+}
+function descWidth(node) {
+  if (isLeafChild(node)) return CARD_W;
+  const pairW = CARD_W * 2 + COUPLE_GAP;
+  const kids = node.kids || [];
+  if (!kids.length) return pairW;
+  const allLeaf = kids.every(isLeafChild);
+  if (allLeaf) return Math.max(pairW, kids.length * CARD_W + KID_GAP * Math.max(0, kids.length - 1));
+  const withKids = kids.filter(k => !isLeafChild(k));
+  const leaves   = kids.filter(isLeafChild);
+  const ordered  = [...leaves, ...withKids];
+  node._ordered  = ordered;
+  const sumW = ordered.reduce((acc, k) => acc + descWidth(k), 0) + KID_GAP * Math.max(0, ordered.length - 1);
+  return Math.max(pairW, sumW);
+}
+
+let instSeq = 0;
+function newKey(pid) { return `${pid}__${++instSeq}`; }
+
+function renderEverything() {
+  placed = [];
+  edges = [];
+  instSeq = 0;
+
+  const rootUnit = getActiveRootUnit();
+  const pW = pedWidth(rootUnit);
+  const maxGen = pedMaxGen(rootUnit);
+  const PAD = 48;
+  const ROW_H = CARD_H + GEN_GAP;
+  const jpY = PAD + maxGen * ROW_H;
+  let maxRight = 0, maxBottom = jpY + CARD_H + PAD;
+
+  const effSide = (person, branch) => (person.side === "unknown" || person.side === "root") ? person.side : branch;
+
+  // Shared downward descendant renderer (parents centered over ALL children; leaf-only kids stack vertically!)
+  function placeDesc(node, leftX, topY, branch) {
+    const w = descWidth(node);
+    const cx = leftX + w / 2;
+    const hId = node.parents[0], wId = node.parents[1];
+    const hKey = newKey(hId), wKey = newKey(wId);
+    const hx = cx - COUPLE_GAP / 2 - CARD_W;
+    const wx = cx + COUPLE_GAP / 2;
+    placed.push({ key: hKey, person: P[hId], side: effSide(P[hId], branch), x: hx, y: topY });
+    placed.push({ key: wKey, person: P[wId], side: effSide(P[wId], branch), x: wx, y: topY });
+    const mY = topY + CARD_H / 2;
+    edges.push({ fromKeys: [hKey], toKeys: [wKey], d: `M ${hx + CARD_W} ${mY} H ${wx}`, dot: [cx, mY], line: branch });
+
+    const bloodIdx = getBloodIdx(node);
+    const bloodX = (bloodIdx === 0 ? hx : wx) + CARD_W / 2;
+    const bloodKey = bloodIdx === 0 ? hKey : wKey;
+    let botY = topY + CARD_H;
+    const kids = node._ordered || node.kids || [];
+    if (!kids.length) return { cx, bloodX, bloodKey, botY, hKey, wKey };
+
+    const allLeaf = kids.every(isLeafChild);
+    if (allLeaf) {
+      // Expand leaf-only children cleanly HORIZONTALLY side-by-side directly beneath their parents!
+      const childY = topY + ROW_H;
+      const busY = topY + CARD_H + GEN_GAP / 2;
+      const totalW = kids.length * CARD_W + KID_GAP * (kids.length - 1);
+      let kx = cx - totalW / 2;
+      kids.forEach(kidId => {
+        const kKey = newKey(kidId);
+        placed.push({ key: kKey, person: P[kidId], side: effSide(P[kidId], branch), x: kx, y: childY });
+        const kcx = kx + CARD_W / 2;
+        const d = Math.abs(kcx - cx) <= 1 ? `M ${cx} ${mY} V ${childY}` : `M ${cx} ${mY} V ${busY} H ${kcx} V ${childY}`;
+        edges.push({ fromKeys: [hKey, wKey], toKeys: [kKey], d, line: branch });
+        kx += CARD_W + KID_GAP;
+      });
+      botY = childY + CARD_H;
+    } else {
+      const childY = topY + ROW_H;
+      const busY = topY + CARD_H + GEN_GAP / 2;
+      const totalW = kids.reduce((acc, k) => acc + descWidth(k), 0) + KID_GAP * (kids.length - 1);
+      let kx = cx - totalW / 2;
+      kids.forEach(k => {
+        const kw = descWidth(k);
+        if (isLeafChild(k)) {
+          const kKey = newKey(k);
+          const lx = kx + kw / 2 - CARD_W / 2;
+          const kcx = lx + CARD_W / 2;
+          placed.push({ key: kKey, person: P[k], side: effSide(P[k], branch), x: lx, y: childY });
+          const d = Math.abs(kcx - cx) <= 1 ? `M ${cx} ${mY} V ${childY}` : `M ${cx} ${mY} V ${busY} H ${kcx} V ${childY}`;
+          edges.push({ fromKeys: [hKey, wKey], toKeys: [kKey], d, line: branch });
+          botY = Math.max(botY, childY + CARD_H);
+        } else {
+          const sub = placeDesc(k, kx, childY, branch);
+          // Connect straight down into the ACTUAL BLOOD CHILD's top center (never the marriage dot!)
+          const d = Math.abs(sub.bloodX - cx) <= 1 ? `M ${cx} ${mY} V ${childY}` : `M ${cx} ${mY} V ${busY} H ${sub.bloodX} V ${childY}`;
+          edges.push({ fromKeys: [hKey, wKey], toKeys: [sub.bloodKey], d, line: branch });
+          botY = Math.max(botY, sub.botY);
+        }
+        kx += kw + KID_GAP;
+      });
+    }
+    maxBottom = Math.max(maxBottom, botY + PAD);
+    return { cx, bloodX, bloodKey, botY, hKey, wKey };
+  }
+
+  // Place pure pedigree couple — with EVERY couple's pocket strictly ADJACENT to the couple itself,
+  // and shift any upper subtree's pocket cleanly clear via `shiftGroup` so NO pocket teleports away!
+  function shiftPlacedAndEdges(startPIdx, startEIdx, dx) {
+    if (!dx) return;
+    for (let i = startPIdx; i < placed.length; i++) placed[i].x += dx;
+    for (let i = startEIdx; i < edges.length; i++) {
+      edges[i].d = edges[i].d.replace(/([MH])\s*(-?\d+(?:\.\d+)?)/g, (_, cmd, val) => `${cmd} ${(+val + dx).toFixed(1)}`);
+      if (edges[i].dot) edges[i].dot[0] += dx;
+    }
+  }
+
+  const rigidSubtrees = []; // rigid right-hand (wife-side) subtrees we can safely slide LEFT to close empty canyons!
+  function placePed(unit, leftX, genY, outerSide = "right", branch = "root") {
+    const hId = unit.parents[0], wId = unit.parents[1];
+    const isRootPair = unit.id === (META.rootUnitId || PEDIGREE_UNITS[0].id);
+    const ex = getExtras(hId);
+    const exW = extrasWidth(hId);
+    const pairW = CARD_W * 2 + COUPLE_GAP;
+    const topW = unit.up
+      ? unit.parents.map(pid => unit.up[pid] ? pedWidth(unit.up[pid]) : CARD_W).reduce((a, b) => a + b, 0) + UNIT_GAP
+      : pairW;
+    const coreW = Math.max(pairW, topW);
+
+    const pocketOnLeft = ex.length > 0 && outerSide === "left";
+    const coreLeft = pocketOnLeft ? leftX + exW + UNIT_GAP : leftX;
+    const centerX = coreLeft + coreW / 2;
+    const hKey = newKey(hId), wKey = newKey(wId);
+    const hx = centerX - COUPLE_GAP / 2 - CARD_W;
+    const wx = centerX + COUPLE_GAP / 2;
+
+    placed.push({ key: hKey, person: P[hId], side: effSide(P[hId], isRootPair ? "paternal" : branch), x: hx, y: genY });
+    placed.push({ key: wKey, person: P[wId], side: effSide(P[wId], isRootPair ? "maternal" : branch), x: wx, y: genY });
+    maxRight = Math.max(maxRight, wx + CARD_W + PAD);
+
+    const mY = genY + CARD_H / 2;
+    edges.push({ fromKeys: [hKey], toKeys: [wKey], d: `M ${hx + CARD_W} ${mY} H ${wx}`, dot: [centerX, mY], line: branch });
+
+    // Track bounding X of this couple's OWN placed row so grandparent pockets never collide with us!
+    let selfMinX = hx, selfMaxX = wx + CARD_W;
+
+    // 1) Place this couple's OWN pocket IMMEDIATELY ADJACENT to the couple (zero teleporting!)
+    if (ex.length) {
+      // EXACT SAME horizontal bus height as pedigree child drop (`GEN_GAP / 2`) — ZERO 10px stairstep!
+      const busY = genY + CARD_H + GEN_GAP / 2;
+      const childTopY = genY + ROW_H;
+      const pxStart = pocketOnLeft ? (hx - UNIT_GAP - exW) : (wx + CARD_W + UNIT_GAP);
+      let px = pxStart;
+      const targetXs = [];
+      ex.forEach(k => {
+        const kw = descWidth(k);
+        if (isLeafChild(k)) {
+          const kKey = newKey(k);
+          const lx = px + kw / 2 - CARD_W / 2;
+          const kcx = lx + CARD_W / 2;
+          placed.push({ key: kKey, person: P[k], side: effSide(P[k], branch), x: lx, y: childTopY });
+          const d = Math.abs(kcx - centerX) <= 1 ? `M ${centerX} ${mY} V ${childTopY}` : `M ${centerX} ${mY} V ${busY} H ${kcx} V ${childTopY}`;
+          edges.push({ fromKeys: [hKey, wKey], toKeys: [kKey], d, line: branch });
+          selfMinX = Math.min(selfMinX, lx);
+          selfMaxX = Math.max(selfMaxX, lx + CARD_W);
+          maxRight = Math.max(maxRight, lx + CARD_W + PAD);
+          maxBottom = Math.max(maxBottom, childTopY + CARD_H + PAD);
+        } else {
+          const sub = placeDesc(k, px, childTopY, branch);
+          const d = Math.abs(sub.bloodX - centerX) <= 1 ? `M ${centerX} ${mY} V ${childTopY}` : `M ${centerX} ${mY} V ${busY} H ${sub.bloodX} V ${childTopY}`;
+          edges.push({ fromKeys: [hKey, wKey], toKeys: [sub.bloodKey], d, line: branch });
+          selfMinX = Math.min(selfMinX, px);
+          selfMaxX = Math.max(selfMaxX, px + kw);
+          maxRight = Math.max(maxRight, px + kw + PAD);
+          maxBottom = Math.max(maxBottom, sub.botY + PAD);
+        }
+        px += kw + KID_GAP;
+      });
+    }
+
+    // 2) Recurse upward for Husband's & Wife's parents; if a grandparent subtree overlaps
+    //    ANY card already placed in THIS couple's vertical band (row `genY` or below),
+    //    shift the ENTIRE grandparent subtree cleanly outward!
+    const hasHUp = !!(unit.up && unit.up[hId]);
+    const hasWUp = !!(unit.up && unit.up[wId]);
+    const subWs = unit.parents.map(pid => (unit.up && unit.up[pid]) ? pedWidth(unit.up[pid]) : CARD_W);
+    const totalTop = subWs[0] + UNIT_GAP + subWs[1];
+    let curX = centerX - totalTop / 2;
+
+    [0, 1].forEach(idx => {
+      const pid = unit.parents[idx];
+      const pKey = idx === 0 ? hKey : wKey;
+      const pX = (idx === 0 ? hx : wx) + CARD_W / 2;
+      const childBranch = isRootPair ? (idx === 0 ? "paternal" : "maternal") : branch;
+      if (unit.up && unit.up[pid]) {
+        const hasChildPocket = unit.up[pid].parents && getExtras(unit.up[pid].parents[0]).length > 0;
+        const subLeft = (hasHUp !== hasWUp && !hasChildPocket) ? (pX - subWs[idx] / 2) : curX;
+        const pIdxBefore = placed.length;
+        const eIdxBefore = edges.length;
+        const subCenter = placePed(unit.up[pid], subLeft, genY - ROW_H, idx === 0 ? "left" : "right", childBranch);
+
+        // Whole-subtree shift loop: guaranteed to clear ALL overlapping pairs on ALL rows simultaneously
+        // AND strictly preserve top-level branch ordering (paternal cards always push LEFT of maternal,
+        // maternal cards always push RIGHT of paternal — never jumping across the opposite branch!).
+        let shift = 0;
+        const rootY = jpY - ROW_H;
+        const pushDirFor = oc => {
+          if (childBranch === "maternal" && oc.side === "paternal" && oc.y < rootY) return 1;
+          if (childBranch === "paternal" && oc.side === "maternal" && oc.y < rootY) return -1;
+          return idx === 0 ? -1 : 1;
+        };
+        for (let pass = 0; pass < 8; pass++) {
+          let stepLeft = 0, stepRight = 0;
+          for (let i = pIdxBefore; i < placed.length; i++) {
+            const nx = placed[i].x + shift, ny = placed[i].y;
+            for (let j = 0; j < pIdxBefore; j++) {
+              const oc = placed[j];
+              if (ny + CARD_H + 8 <= oc.y || oc.y + CARD_H + 8 <= ny) continue;
+              if (nx + CARD_W + UNIT_GAP <= oc.x || oc.x + CARD_W + UNIT_GAP <= nx) continue;
+              const dir = pushDirFor(oc);
+              if (dir < 0) {
+                const need = oc.x - UNIT_GAP - (nx + CARD_W);
+                if (need < stepLeft) stepLeft = need;
+              } else {
+                const need = oc.x + CARD_W + UNIT_GAP - nx;
+                if (need > stepRight) stepRight = need;
+              }
+            }
           }
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const html = await res.text();
-          sessionStorage.setItem(STORAGE_KEY, key);
+          const step = (childBranch === "maternal" && stepRight > 0)
+            ? stepRight
+            : (childBranch === "paternal" && stepLeft < 0)
+              ? stepLeft
+              : (stepRight !== 0 ? stepRight : stepLeft);
+          if (step === 0) break;
+          shift += step;
+        }
+        if (shift !== 0) {
+          shiftPlacedAndEdges(pIdxBefore, eIdxBefore, shift);
+          subCenter.cx += shift;
+          maxRight = Math.max(maxRight, ...placed.slice(pIdxBefore).map(it => it.x + CARD_W + PAD));
+        }
 
-          // Render the unlocked family tree as a first-class top-level document
-          // so Dark/Light theme, fullscreen, pinch-to-zoom, and Escape all work natively.
-          document.open();
-          document.write(html);
-          document.close();
-        } catch (err) {
-          authError.textContent = `Could not load family tree (${err.message}).`;
-          authError.hidden = false;
-          submitBtn.disabled = false;
-          submitBtn.textContent = "Unlock";
+        const dropY = genY - GEN_GAP / 2;
+        const dPed = Math.abs(subCenter.cx - pX) <= 1.5
+          ? `M ${pX} ${genY - ROW_H + CARD_H / 2} V ${genY}`
+          : `M ${subCenter.cx} ${genY - ROW_H + CARD_H / 2} V ${dropY} H ${pX} V ${genY}`;
+        const connEdge = { fromKeys: [subCenter.hKey, subCenter.wKey], toKeys: [pKey], d: dPed, _isConn: true, line: childBranch };
+        edges.push(connEdge);
+        rigidSubtrees.push({
+          idx,
+          branch: childBranch,
+          pStart: pIdxBefore, pEnd: placed.length,
+          eStart: eIdxBefore, eEnd: edges.length - 1,
+          connEdge, hKey: subCenter.hKey, wKey: subCenter.wKey, pKey,
+          topY: genY - ROW_H + CARD_H / 2, dropY, targetY: genY
+        });
+      }
+      curX += subWs[idx] + UNIT_GAP;
+    });
+
+    return { cx: centerX, hKey, wKey };
+  }
+
+  const topInfo = placePed(rootUnit, PAD, jpY - ROW_H, "right", "root");
+  // Place subject centered straight under their parents!
+  const subjId = META.subjectId || PEDIGREE_UNITS[0].child;
+  const jpKey = newKey(subjId);
+  const jpX = topInfo.cx - CARD_W / 2;
+  placed.push({ key: jpKey, person: P[subjId], side: "root", x: jpX, y: jpY });
+  edges.push({ fromKeys: [topInfo.hKey, topInfo.wKey], toKeys: [jpKey], d: `M ${topInfo.cx} ${jpY - ROW_H + CARD_H / 2} V ${jpY}`, line: "root" });
+
+  // Build O(1) lookup map once for compaction, straight-line snap, and connector recomputation
+  const posMap = {};
+  placed.forEach(it => { posMap[it.key] = it; });
+
+  const rootCoupleY = jpY - ROW_H;
+  function branchBounds() {
+    let patMaxR = -Infinity, matMinL = Infinity;
+    for (const c of placed) {
+      if (c.y >= rootCoupleY) continue;
+      if (c.side === "paternal") patMaxR = Math.max(patMaxR, c.x + CARD_W);
+      if (c.side === "maternal") matMinL = Math.min(matMinL, c.x);
+    }
+    return { patMaxR, matMinL };
+  }
+
+  function canShiftSubtree(pStart, pEnd, dx, branch) {
+    // Enforce PER-ROW paternal/maternal ordering (never cross the opposite branch on the same row,
+    // while still allowing each row to pack tightly with ZERO giant empty vertical canyons!).
+    if (branch === "paternal" || branch === "maternal") {
+      for (let i = pStart; i < pEnd; i++) {
+        const nx = placed[i].x + dx, ny = placed[i].y;
+        for (let j = 0; j < placed.length; j++) {
+          if (j >= pStart && j < pEnd) continue;
+          const oc = placed[j];
+          if (oc.y >= rootCoupleY) continue;
+          if (ny + CARD_H + 8 <= oc.y || oc.y + CARD_H + 8 <= ny) continue;
+          if (branch === "paternal" && oc.side === "maternal" && nx + CARD_W + UNIT_GAP > oc.x) return false;
+          if (branch === "maternal" && oc.side === "paternal" && nx < oc.x + CARD_W + UNIT_GAP) return false;
         }
       }
+    }
+    for (let i = pStart; i < pEnd; i++) {
+      const nx = placed[i].x + dx, ny = placed[i].y;
+      for (let j = 0; j < placed.length; j++) {
+        if (j >= pStart && j < pEnd) continue;
+        const oc = placed[j];
+        if (ny + CARD_H + 8 <= oc.y || oc.y + CARD_H + 8 <= ny) continue;
+        if (!(nx + CARD_W + UNIT_GAP <= oc.x || oc.x + CARD_W + UNIT_GAP <= nx)) return false;
+      }
+    }
+    return true;
+  }
 
-      authForm.addEventListener("submit", (e) => {
-        e.preventDefault();
-        const k = keyInput.value.trim();
-        if (k) loadTree(k);
-      });
+  function shiftSubtree(s, dx) {
+    for (let k = s.pStart; k < s.pEnd; k++) placed[k].x += dx;
+    for (let k = s.eStart; k < s.eEnd; k++) {
+      if (edges[k]._isConn) continue;
+      edges[k].d = edges[k].d.replace(/([MH])\s*(-?\d+(?:\.\d+)?)/g, (_, cmd, val) => `${cmd} ${(+val + dx).toFixed(1)}`);
+      if (edges[k].dot) edges[k].dot[0] += dx;
+    }
+  }
 
-      const saved = sessionStorage.getItem(STORAGE_KEY);
-      if (saved) loadTree(saved);
-    })();
-  </script>
+  // Multi-pass outer-to-inner bidirectional rigid-body row-contour compaction:
+  // 1) Process largest (outer) subtrees FIRST so inner couples never slide alone and pin their parent block.
+  // 2) Pull EVERY subtree (both husband-side and wife-side) toward its own child's center, never past it!
+  // 3) Check exact per-row collision bounds across all other cards (UNIT_GAP clearance).
+  // 4) Recompute ALL pedigree connectors live after shifting -> ZERO severed stubs, ZERO overlaps!
+  const compactList = rigidSubtrees
+    .slice()
+    .sort((a, b) => (b.pEnd - b.pStart) - (a.pEnd - a.pStart));
+  for (let round = 0; round < 8; round++) {
+    let anyMoved = false;
+    for (const s of compactList) {
+      const h = posMap[s.hKey], w = posMap[s.wKey], p = posMap[s.pKey];
+      if (!h || !w || !p) continue;
+      const subCx = (h.x + w.x + CARD_W) / 2;
+      const pX = p.x + CARD_W / 2;
+      const diff = pX - subCx;
+      if (Math.abs(diff) <= 1) continue;
+      const moveLeft = diff < 0;
+      let maxShift = Math.abs(diff);
+      for (let i = s.pStart; i < s.pEnd; i++) {
+        const nc = placed[i];
+        let rowBound = moveLeft ? -Infinity : Infinity;
+        for (let j = 0; j < placed.length; j++) {
+          if (j >= s.pStart && j < s.pEnd) continue;
+          const oc = placed[j];
+          if (nc.y + CARD_H + 8 <= oc.y || oc.y + CARD_H + 8 <= nc.y) continue;
+          if (moveLeft) {
+            if (oc.x + CARD_W <= nc.x + 1 && oc.x + CARD_W > rowBound) rowBound = oc.x + CARD_W;
+          } else {
+            if (oc.x >= nc.x + CARD_W - 1 && oc.x < rowBound) rowBound = oc.x;
+          }
+        }
+        if (moveLeft && rowBound > -Infinity) {
+          const g = nc.x - rowBound - UNIT_GAP;
+          if (g < maxShift) maxShift = g;
+        } else if (!moveLeft && rowBound < Infinity) {
+          const g = rowBound - (nc.x + CARD_W) - UNIT_GAP;
+          if (g < maxShift) maxShift = g;
+        }
+      }
+      if (maxShift > 1 && maxShift < Infinity) {
+        const dx = moveLeft ? -Math.floor(maxShift) : Math.floor(maxShift);
+        if (dx !== 0 && canShiftSubtree(s.pStart, s.pEnd, dx, s.branch)) {
+          shiftSubtree(s, dx);
+          anyMoved = true;
+        }
+      }
+    }
+    if (!anyMoved) break;
+  }
+  // Straight-line snap pass: if a couple sits within 180px horizontally of its child's center
+  // (single-child unit centered beneath parents), snap it to a DEAD-STRAIGHT vertical drop!
+  for (const s of rigidSubtrees) {
+    const h = posMap[s.hKey], w = posMap[s.wKey], p = posMap[s.pKey];
+    if (!h || !w || !p) continue;
+    const subCx = (h.x + w.x + CARD_W) / 2;
+    const pX = p.x + CARD_W / 2;
+    const dx = Math.round(pX - subCx);
+    if (dx === 0 || Math.abs(dx) > 180) continue;
+    if (canShiftSubtree(s.pStart, s.pEnd, dx, s.branch)) shiftSubtree(s, dx);
+  }
+
+  // Vertical pocket-clearance pass (general):
+  // If a pedigree connector's horizontal run crosses a sibling/cousin bus bar AND the target child sits on the
+  // same row as that cousin pocket, push the target
+  // couple + its direct descendants cleanly down by 1 row (ROW_H) so the horizontal link
+  // runs completely UNDERNEATH the entire pocket with ZERO line crossings!
+  for (const s of rigidSubtrees) {
+    const h = posMap[s.hKey], w = posMap[s.wKey], p = posMap[s.pKey];
+    if (!h || !w || !p) continue;
+    const subCx = (h.x + w.x + CARD_W) / 2;
+    const pX = p.x + CARD_W / 2;
+    if (Math.abs(subCx - pX) <= 1.5) continue;
+    const x1 = Math.min(subCx, pX), x2 = Math.max(subCx, pX);
+    const fk = s.connEdge.fromKeys.join(",");
+    const hitsBus = edges.some(e => {
+      if (e._isConn || e.dot || e.fromKeys.join(",") === fk) return false;
+      const tokens = e.d.match(/[MVH]|-?\d+(?:\.\d+)?/g) || [];
+      let cx = 0, cy = 0, ti = 0;
+      while (ti < tokens.length) {
+        const cmd = tokens[ti++];
+        if (cmd === "M") { cx = +tokens[ti++]; cy = +tokens[ti++]; }
+        else if (cmd === "H") {
+          const nx = +tokens[ti++];
+          if (Math.abs(cy - s.dropY) < 12 && Math.min(Math.max(cx, nx), x2) - Math.max(Math.min(cx, nx), x1) > 1) return true;
+          cx = nx;
+        } else if (cmd === "V") { cy = +tokens[ti++]; }
+      }
+      return false;
+    });
+    if (!hitsBus) continue;
+    // Collect the target child's entire lower unit (child + spouse + direct descendants)
+    const targetRowY = p.y;
+    const lowerKeys = new Set([p.key]);
+    let grew = true;
+    while (grew) {
+      grew = false;
+      for (const e of edges) {
+        if (e.dot && (lowerKeys.has(e.fromKeys[0]) || lowerKeys.has(e.toKeys[0]))) {
+          e.fromKeys.forEach(k => { if (!lowerKeys.has(k)) { lowerKeys.add(k); grew = true; } });
+          e.toKeys.forEach(k => { if (!lowerKeys.has(k)) { lowerKeys.add(k); grew = true; } });
+        } else if (e.fromKeys.some(k => lowerKeys.has(k)) && e.toKeys.length) {
+          // Follow downward child edges only (target below current)
+          e.toKeys.forEach(k => {
+            const c = posMap[k];
+            if (c && c.y >= targetRowY && !lowerKeys.has(k)) { lowerKeys.add(k); grew = true; }
+          });
+        }
+      }
+    }
+    // Verify shifting this lower unit down by ROW_H introduces zero overlaps
+    const canDrop = [...lowerKeys].every(k => {
+      const c = posMap[k];
+      if (!c) return true;
+      const ny = c.y + ROW_H;
+      return !placed.some(oc => !lowerKeys.has(oc.key) &&
+        !(c.x + CARD_W <= oc.x + 1 || oc.x + CARD_W <= c.x + 1) &&
+        !(ny + CARD_H + 8 <= oc.y || oc.y + CARD_H + 8 <= ny));
+    });
+    if (!canDrop) continue;
+    // Shift cards
+    lowerKeys.forEach(k => { if (posMap[k]) posMap[k].y += ROW_H; });
+    // Shift internal edges belonging strictly to lowerKeys (marriage bar + dot + root drop)
+    for (const e of edges) {
+      if (e._isConn) continue;
+      const allIn = e.fromKeys.every(k => lowerKeys.has(k)) && e.toKeys.every(k => lowerKeys.has(k));
+      if (allIn && (e.fromKeys.length > 0 || e.toKeys.length > 0)) {
+        // Safely shift every Y coordinate inside M (2nd num) and V (1st num)
+        const toks = e.d.match(/[MVH]|-?\d+(?:\.\d+)?/g) || [];
+        let out = [], i = 0;
+        while (i < toks.length) {
+          const cmd = toks[i++];
+          if (cmd === "M") out.push(`M ${toks[i++]} ${(+toks[i++] + ROW_H).toFixed(1)}`);
+          else if (cmd === "V") out.push(`V ${(+toks[i++] + ROW_H).toFixed(1)}`);
+          else if (cmd === "H") out.push(`H ${toks[i++]}`);
+        }
+        e.d = out.join(" ");
+        if (e.dot) e.dot[1] += ROW_H;
+      }
+    }
+    // Update every pedigree connector whose parent OR target moved down by ROW_H (no floating stubs!)
+    for (const t of rigidSubtrees) {
+      if (lowerKeys.has(t.hKey) || lowerKeys.has(t.wKey)) {
+        t.topY += ROW_H;
+      }
+      if (lowerKeys.has(t.pKey)) {
+        t.targetY += ROW_H;
+        t.dropY = t.targetY - GEN_GAP / 2;
+      }
+    }
+    maxBottom = Math.max(...placed.map(it => it.y + CARD_H + PAD));
+  }
+
+  // General parent-stem uncrossing pass (runs AFTER vertical pocket clearance so lower couples are clear!):
+  // Whenever a couple's left (husband-side) parent subtree connects to the husband (hChild)
+  // AND the right (wife-side) parent subtree's marriage stem sits left of (hChild.cx + UNIT_GAP),
+  // shift the right-side parent subtree rightward (and symmetrically left-side leftward) so
+  // left-parents -> husband stays strictly left and right-parents -> wife stays strictly right!
+  for (const wSub of rigidSubtrees) {
+    if (wSub.idx !== 1) continue;
+    const wChild = posMap[wSub.pKey];
+    if (!wChild) continue;
+    const hSub = rigidSubtrees.find(s =>
+      s.idx === 0 &&
+      s.targetY === wSub.targetY &&
+      posMap[s.pKey] &&
+      posMap[s.pKey].y === wChild.y &&
+      Math.abs(wChild.x - (posMap[s.pKey].x + CARD_W + COUPLE_GAP)) <= 2
+    );
+    if (!hSub) continue;
+    const hChild = posMap[hSub.pKey];
+    const wh = posMap[wSub.hKey], ww = posMap[wSub.wKey];
+    const hh = posMap[hSub.hKey], hw = posMap[hSub.wKey];
+    if (!hChild || !wh || !ww || !hh || !hw) continue;
+    const hChildCx = hChild.x + CARD_W / 2;
+    const wChildCx = wChild.x + CARD_W / 2;
+    const wSubCx = (wh.x + ww.x + CARD_W) / 2;
+    if (wSubCx < hChildCx + UNIT_GAP) {
+      const need = Math.ceil(hChildCx + UNIT_GAP - wSubCx);
+      if (need <= CARD_W * 2 && canShiftSubtree(wSub.pStart, wSub.pEnd, need, wSub.branch)) {
+        shiftSubtree(wSub, need);
+      }
+    }
+    const hSubCxNow = (hh.x + hw.x + CARD_W) / 2;
+    if (hSubCxNow > wChildCx - UNIT_GAP) {
+      const need = Math.ceil(hSubCxNow - (wChildCx - UNIT_GAP));
+      if (need <= CARD_W * 2 && canShiftSubtree(hSub.pStart, hSub.pEnd, -need, hSub.branch)) {
+        shiftSubtree(hSub, -need);
+      }
+    }
+  }
+
+  // Recompute EVERY pedigree connector edge cleanly from live card positions (ZERO severed stubs ever!)
+  for (const s of rigidSubtrees) {
+    const h = posMap[s.hKey], w = posMap[s.wKey], p = posMap[s.pKey];
+    if (!h || !w || !p) continue;
+    const subCx = (h.x + w.x + CARD_W) / 2;
+    const pX = p.x + CARD_W / 2;
+    s.connEdge.d = Math.abs(subCx - pX) <= 1.5
+      ? `M ${pX} ${s.topY} V ${s.targetY}`
+      : `M ${subCx} ${s.topY} V ${s.dropY} H ${pX} V ${s.targetY}`;
+  }
+
+  // General collinear horizontal lane separator:
+  // If any pedigree connector's horizontal run overlaps another couple's horizontal bus bar on the exact same Y
+  // lift the pedigree connector to its own
+  // clean horizontal lane ABOVE the bus bar (crossing only the parent stem at 90°, ZERO ambiguous line overlap!).
+  const nonConnH = [];
+  for (const e of edges) {
+    if (e._isConn || e.dot) continue; // skip marriage bars and pedigree connectors
+    const tokens = e.d.match(/[MVH]|-?\d+(?:\.\d+)?/g) || [];
+    let cx = 0, cy = 0, ti = 0;
+    while (ti < tokens.length) {
+      const cmd = tokens[ti++];
+      if (cmd === "M") { cx = +tokens[ti++]; cy = +tokens[ti++]; }
+      else if (cmd === "H") {
+        const nx = +tokens[ti++];
+        if (Math.abs(nx - cx) > 1) nonConnH.push({ y: cy, x1: Math.min(cx, nx), x2: Math.max(cx, nx), fk: e.fromKeys.join(",") });
+        cx = nx;
+      } else if (cmd === "V") { cy = +tokens[ti++]; }
+    }
+  }
+  const usedPedLanes = [];
+  for (const s of rigidSubtrees) {
+    const h = posMap[s.hKey], w = posMap[s.wKey], p = posMap[s.pKey];
+    if (!h || !w || !p) continue;
+    const subCx = (h.x + w.x + CARD_W) / 2;
+    const pX = p.x + CARD_W / 2;
+    if (Math.abs(subCx - pX) <= 1.5) continue;
+    const x1 = Math.min(subCx, pX), x2 = Math.max(subCx, pX);
+    const fk = s.connEdge.fromKeys.join(",");
+    const minLaneY = s.targetY - GEN_GAP + 14; // keep ≥14px below upper card row
+    const maxLaneY = s.targetY - 14;           // keep ≥14px above lower card row
+    let laneY = s.dropY;
+    const collides = y => nonConnH.some(b => b.fk !== fk && Math.abs(b.y - y) < 12 && Math.min(b.x2, x2) - Math.max(b.x1, x1) > 1)
+      || usedPedLanes.some(b => b.fk !== fk && Math.abs(b.y - y) < 12 && Math.min(b.x2, x2) - Math.max(b.x1, x1) > 1);
+    if (collides(laneY)) {
+      // Try lanes cleanly above first (crosses single parent stem at 90° instead of multiple child drops!), then below
+      const candidates = [];
+      for (let d = 18; laneY - d >= minLaneY; d += 14) candidates.push(laneY - d);
+      for (let d = 18; laneY + d <= maxLaneY; d += 14) candidates.push(laneY + d);
+      const free = candidates.find(cy => !collides(cy));
+      if (free !== undefined) {
+        laneY = free;
+        s.dropY = laneY;
+        s.connEdge.d = `M ${subCx} ${s.topY} V ${laneY} H ${pX} V ${s.targetY}`;
+      }
+    }
+    usedPedLanes.push({ y: laneY, x1, x2, fk });
+  }
+  maxRight = Math.max(...placed.map(it => it.x + CARD_W + PAD));
+
+  // Trim any excess left margin (or shift right if negative) so tree sits flush at PAD
+  const minPlacedX = Math.min(...placed.map(it => it.x));
+  if (minPlacedX !== PAD) {
+    const dx = PAD - minPlacedX;
+    placed.forEach(it => it.x += dx);
+    edges.forEach(e => {
+      e.d = e.d.replace(/([MH])\s*(-?\d+(?:\.\d+)?)/g, (_, cmd, val) => `${cmd} ${(+val + dx).toFixed(1)}`);
+      if (e.dot) e.dot[0] += dx;
+    });
+    maxRight = Math.max(...placed.map(it => it.x + CARD_W + PAD));
+  }
+
+  stageW = Math.ceil(maxRight + PAD);
+  stageH = Math.ceil(maxBottom + PAD);
+
+  const canvas = document.getElementById("canvas");
+  canvas.style.width = stageW + "px";
+  canvas.style.height = stageH + "px";
+
+  const host = document.getElementById("nodesHost");
+  host.innerHTML = placed.map(it => buildCardHtml(it.key, it.person, it.x, it.y, it.side)).join("");
+
+  const svg = document.getElementById("treeSvg");
+  svg.setAttribute("width", stageW);
+  svg.setAttribute("height", stageH);
+  svg.innerHTML = edges.map((e, i) => {
+    const f = e.fromKeys.join(","), t = e.toKeys.join(",");
+    const lc = e.line ? `line-${e.line}` : "";
+    return `<path id="ep-${i}" class="${lc}" data-from="${f}" data-to="${t}" d="${e.d}"/>` +
+      `<path class="hit" d="${e.d}" onmouseenter="hlEdge('${f}','${t}')" onmouseleave="hlClear()" onclick="fitHighlightedEdge('${f}','${t}')"/>` +
+      (e.dot ? `<circle class="m-dot ${lc}" data-from="${f}" data-to="${t}" cx="${e.dot[0]}" cy="${e.dot[1]}" r="4"/>` : "");
+  }).join("");
+
+  document.getElementById("totalCount").textContent = placed.filter(it => it.person.side !== "unknown").length;
+  requestAnimationFrame(fitToScreen);
+}
+
+function onToggle(key, open) {
+  const nw = document.getElementById("nw-" + key);
+  const cd = document.getElementById("cd-" + key);
+  if (!cd) return;
+  if (nw) nw.classList.toggle("is-open", open);
+  if (open) {
+    // Measure final height at expanded width (310px) so width & height animate diagonally in lockstep
+    const prevTr = cd.style.transition;
+    cd.style.transition = "none";
+    cd.classList.add("expanded");
+    cd.style.height = "auto";
+    const targetH = cd.offsetHeight; // includes border-top (4px) + border-bottom (1px) under border-box!
+    cd.classList.remove("expanded");
+    cd.style.height = "120px";
+    void cd.offsetHeight;
+    cd.style.transition = prevTr;
+    cd.classList.add("expanded");
+    cd.style.height = targetH + "px";
+  } else {
+    cd.style.height = cd.offsetHeight + "px";
+    void cd.offsetHeight;
+    cd.classList.remove("expanded");
+    cd.style.height = "120px";
+  }
+}
+
+function jumpToXY(x, y) {
+  applyZoom(0.75);
+  vpEl.scrollTo({
+    left: Math.max(0, x * zoom - vpEl.clientWidth / 2),
+    top:  Math.max(0, y * zoom - vpEl.clientHeight / 2),
+    behavior: "smooth"
+  });
+}
+function jumpToPerson(pid) {
+  const target = placed.find(it => it.person.id === pid);
+  if (!target) return;
+  applyZoom(0.85);
+  vpEl.scrollTo({
+    left: Math.max(0, (target.x + CARD_W / 2) * zoom - vpEl.clientWidth / 2),
+    top:  Math.max(0, (target.y + CARD_H / 2) * zoom - vpEl.clientHeight / 2),
+    behavior: "smooth"
+  });
+  const cd = document.getElementById("cd-" + target.key);
+  if (cd) {
+    cd.classList.add("matched");
+    setTimeout(() => cd.classList.remove("matched"), 1800);
+  }
+}
+
+let focusedEdge = null;     // { fStr, tStr } when in persistent Connection Focus mode
+let savedFocusView = null;  // { zoom, scrollLeft, scrollTop } before entering Connection Focus
+let suppressHoverUntil = 0; // ignores synthetic mouseenter fired while restoring scroll/zoom
+const isCoarseTouch = window.matchMedia("(pointer: coarse) and (hover: none)").matches;
+
+function hl(key) {
+  if (isCoarseTouch || focusedEdge || Date.now() < suppressHoverUntil) return;
+  const lit = new Set([key]);
+  const litParentPairs = new Set();
+  const paths = document.querySelectorAll("#treeSvg path:not(.hit)");
+  paths.forEach(p => {
+    const f = (p.dataset.from || "").split(",").filter(Boolean);
+    const t = (p.dataset.to || "").split(",").filter(Boolean);
+    const hit = f.includes(key) || t.includes(key);
+    p.classList.toggle("lit", hit);
+    p.classList.toggle("dim", !hit);
+    if (hit) {
+      f.forEach(x => lit.add(x));
+      t.forEach(x => lit.add(x));
+      if (f.length === 2 && t.length > 0) {
+        // Only pull in the shared parent stem/bus (`toKeys: []`) when this child edge is a short bus-drop stub
+        // (i.e. starts at busY with no `H` segment), NOT a full L-shaped pedigree path that already draws from mY!
+        const dStr = p.getAttribute("d") || "";
+        const vm = dStr.match(/^M\s*-?\d+(?:\.\d+)?\s+(-?\d+(?:\.\d+)?)\s+V\s*(-?\d+(?:\.\d+)?)$/);
+        if (vm && Math.abs(+vm[2] - +vm[1]) <= GEN_GAP) litParentPairs.add(f.join(","));
+      }
+    }
+  });
+  // Light up:
+  // 1) Any horizontal marriage bar whose two spouses are both highlighted (matches m-dot rule)
+  // 2) Any parent couple's shared stem / horizontal bus bar (`toKeys: []`) when that couple connects to a highlighted child
+  paths.forEach(p => {
+    const f = (p.dataset.from || "").split(",").filter(Boolean);
+    const t = (p.dataset.to || "").split(",").filter(Boolean);
+    const isMarriageBar = f.length === 1 && t.length === 1 && lit.has(f[0]) && lit.has(t[0]);
+    const isParentBus   = f.length === 2 && t.length === 0 && litParentPairs.has(f.join(","));
+    if (isMarriageBar || isParentBus) {
+      p.classList.add("lit");
+      p.classList.remove("dim");
+    }
+  });
+  document.querySelectorAll(".node-wrap").forEach(el => {
+    const k = el.id.replace("nw-", "");
+    el.classList.toggle("lit", lit.has(k));
+    el.classList.toggle("dim", !lit.has(k));
+  });
+  document.querySelectorAll("#treeSvg circle.m-dot").forEach(c => {
+    const f = (c.dataset.from || "").split(",").filter(Boolean);
+    const t = (c.dataset.to || "").split(",").filter(Boolean);
+    const hit = f.some(x => lit.has(x)) && t.some(x => lit.has(x));
+    c.classList.toggle("lit", hit);
+    c.classList.toggle("dim", !hit);
+  });
+}
+function hlEdge(fStr, tStr, force = false) {
+  if ((isCoarseTouch || focusedEdge || Date.now() < suppressHoverUntil) && !force) return;
+  const fSet = new Set(fStr.split(",").filter(Boolean));
+  const tSet = new Set(tStr.split(",").filter(Boolean));
+  if (!fSet.size && !tSet.size) return;
+  // Highlight ONLY this exact couple's marriage + direct child bus (nothing further up or down!)
+  const lit = new Set([...fSet, ...tSet]);
+  document.querySelectorAll("#treeSvg path:not(.hit)").forEach(p => {
+    const f = (p.dataset.from || "").split(",").filter(Boolean);
+    const t = (p.dataset.to || "").split(",").filter(Boolean);
+    const sameParents = f.length > 0 && f.every(x => fSet.has(x)) && (t.length === 0 || t.every(x => fSet.has(x)) || f.length === fSet.size);
+    const exactMatch = (p.dataset.from === fStr && p.dataset.to === tStr);
+    const isMarriageBar = f.length === 1 && t.length === 1 && fSet.has(f[0]) && fSet.has(t[0]);
+    const hit = exactMatch || isMarriageBar || (fSet.size === 2 && sameParents && (t.length === 0 || t.every(x => !fSet.has(x))));
+    p.classList.toggle("lit", hit);
+    p.classList.toggle("dim", !hit);
+    if (hit) { f.forEach(x => lit.add(x)); t.forEach(x => lit.add(x)); }
+  });
+  document.querySelectorAll(".node-wrap").forEach(el => {
+    const k = el.id.replace("nw-", "");
+    el.classList.toggle("lit", lit.has(k));
+    el.classList.toggle("dim", !lit.has(k));
+  });
+  document.querySelectorAll("#treeSvg circle.m-dot").forEach(c => {
+    const f = (c.dataset.from || "").split(",").filter(Boolean);
+    const t = (c.dataset.to || "").split(",").filter(Boolean);
+    const hit = f.some(x => lit.has(x)) && t.some(x => lit.has(x));
+    c.classList.toggle("lit", hit);
+    c.classList.toggle("dim", !hit);
+  });
+}
+function fitHighlightedEdge(fStr, tStr) {
+  const vp = document.getElementById("viewport");
+  if (!savedFocusView) {
+    const cEl = document.getElementById("canvas");
+    savedFocusView = {
+      zoom,
+      scrollLeft: vp.scrollLeft,
+      scrollTop: vp.scrollTop,
+      margin: cEl ? cEl.style.margin : "0px"
+    };
+  }
+  focusedEdge = { fStr, tStr };
+  hlEdge(fStr, tStr, true);
+  const pill = document.getElementById("focusPill");
+  if (pill) pill.classList.add("is-open");
+
+  const litKeys = new Set(
+    Array.from(document.querySelectorAll(".node-wrap.lit")).map(el => el.id.replace("nw-", ""))
+  );
+  if (!litKeys.size) return;
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  placed.forEach(it => {
+    if (!litKeys.has(it.key)) return;
+    const cd = document.getElementById("cd-" + it.key);
+    const w = cd ? cd.offsetWidth : CARD_W;
+    const h = cd ? cd.offsetHeight : CARD_H;
+    minX = Math.min(minX, it.x);
+    minY = Math.min(minY, it.y);
+    maxX = Math.max(maxX, it.x + w);
+    maxY = Math.max(maxY, it.y + h);
+  });
+  if (!isFinite(minX)) return;
+  const pad = 40;
+  const boxW = Math.max(1, (maxX - minX) + pad * 2);
+  const boxH = Math.max(1, (maxY - minY) + pad * 2);
+  const z = Math.max(0.05, Math.min(1.0, (vp.clientWidth - 48) / boxW, (vp.clientHeight - 48) / boxH));
+  const cx = (minX + maxX) / 2;
+  const cy = (minY + maxY) / 2;
+  const canvas = document.getElementById("canvas");
+  // Add temporary edge margins during Connection Focus so even edge nodes
+  // can scroll to the exact horizontal & vertical center of the viewport!
+  const desiredLeft = cx * z - vp.clientWidth / 2;
+  const desiredTop  = cy * z - vp.clientHeight / 2;
+  const padL = desiredLeft < 0 ? Math.ceil(-desiredLeft) : 0;
+  const padT = desiredTop < 0 ? Math.ceil(-desiredTop) : 0;
+  const maxScrollL = Math.max(0, stageW * z - vp.clientWidth);
+  const maxScrollT = Math.max(0, stageH * z - vp.clientHeight);
+  const padR = desiredLeft > maxScrollL ? Math.ceil(desiredLeft - maxScrollL) : 0;
+  const padB = desiredTop > maxScrollT ? Math.ceil(desiredTop - maxScrollT) : 0;
+  canvas.style.margin = `${padT}px ${padR}px ${padB}px ${padL}px`;
+  canvas.classList.add("pinching");
+  applyZoom(z);
+  requestAnimationFrame(() => {
+    vp.scrollTo({
+      left: Math.max(0, desiredLeft + padL),
+      top:  Math.max(0, desiredTop + padT),
+      behavior: "smooth"
+    });
+    canvas.classList.remove("pinching");
+  });
+}
+function exitConnectionFocus(restoreView = true) {
+  const prev = savedFocusView;
+  focusedEdge = null;
+  savedFocusView = null;
+  if (restoreView && prev) suppressHoverUntil = Date.now() + 500;
+  const canvas = document.getElementById("canvas");
+  if (canvas) canvas.style.margin = (restoreView && prev && prev.margin) ? prev.margin : "0px";
+  const pill = document.getElementById("focusPill");
+  if (pill) pill.classList.remove("is-open");
+  hlClear(true);
+  if (restoreView && prev) {
+    const vp = document.getElementById("viewport");
+    applyZoom(prev.zoom);
+    vp.scrollTo({
+      left: prev.scrollLeft,
+      top: prev.scrollTop,
+      behavior: "smooth"
+    });
+  }
+}
+function hlClear(force = false) {
+  if (focusedEdge && !force) return;
+  document.querySelectorAll("#treeSvg path").forEach(p => p.classList.remove("lit","dim"));
+  document.querySelectorAll("#treeSvg circle.m-dot").forEach(c => c.classList.remove("lit","dim"));
+  document.querySelectorAll(".node-wrap").forEach(el => el.classList.remove("lit","dim"));
+}
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  const legendPop = document.getElementById("legendPopover");
+  if (legendPop && legendPop.classList.contains("is-open")) {
+    closeLegend();
+    return;
+  }
+  const menu = document.getElementById("relMenu");
+  if (menu && menu.classList.contains("is-open")) {
+    closeRelMenu();
+    return;
+  }
+  const treeEl = document.getElementById("treeView");
+  if (treeEl && treeEl.classList.contains("is-pseudo-fs") && !document.fullscreenElement && !document.webkitFullscreenElement) {
+    treeEl.classList.remove("is-pseudo-fs");
+    syncFullscreenIcon();
+    return;
+  }
+  if (focusedEdge && !document.fullscreenElement && !document.webkitFullscreenElement) {
+    exitConnectionFocus(true);
+  }
+});
+
+function closeAllDetails() {
+  document.querySelectorAll("details.nd").forEach(d => { d.open = false; });
+}
+
+function toggleLegend(ev) {
+  if (ev) ev.stopPropagation();
+  const pop = document.getElementById("legendPopover");
+  const btn = document.getElementById("legendToggleBtn");
+  if (!pop || !btn) return;
+  const open = !pop.classList.contains("is-open");
+  if (open) closeRelMenu();
+  pop.classList.toggle("is-open", open);
+  btn.classList.toggle("is-open", open);
+  btn.setAttribute("aria-expanded", String(open));
+}
+function closeLegend() {
+  const pop = document.getElementById("legendPopover");
+  const btn = document.getElementById("legendToggleBtn");
+  if (pop) pop.classList.remove("is-open");
+  if (btn) {
+    btn.classList.remove("is-open");
+    btn.setAttribute("aria-expanded", "false");
+  }
+}
+document.addEventListener("click", e => {
+  const pop = document.getElementById("legendPopover");
+  const btn = document.getElementById("legendToggleBtn");
+  if (pop && pop.classList.contains("is-open") && !pop.contains(e.target) && (!btn || !btn.contains(e.target))) {
+    closeLegend();
+  }
+});
+
+function toggleFullscreen() {
+  const el = document.getElementById("treeView");
+  const isNativeFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const isPseudoFs = el.classList.contains("is-pseudo-fs");
+  const enterPseudo = () => {
+    el.classList.add("is-pseudo-fs");
+    syncFullscreenIcon();
+  };
+  if (!isNativeFs && !isPseudoFs) {
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (req) {
+      let settled = false;
+      const verifyOrFallback = () => {
+        if (settled) return;
+        settled = true;
+        const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+        if (!fsEl) {
+          enterPseudo();
+        } else {
+          if (fsEl !== el && !el.contains(fsEl)) {
+            el.classList.add("is-pseudo-fs");
+          }
+          syncFullscreenIcon();
+        }
+      };
+      try {
+        const res = req.call(el, { navigationUI: "hide" });
+        if (res && typeof res.then === "function") {
+          res.then(verifyOrFallback, () => {
+            if (!settled) { settled = true; enterPseudo(); }
+          });
+          setTimeout(verifyOrFallback, 250);
+        } else {
+          setTimeout(verifyOrFallback, 150);
+        }
+      } catch (_) {
+        try {
+          const res2 = req.call(el);
+          if (res2 && typeof res2.then === "function") {
+            res2.then(verifyOrFallback, () => {
+              if (!settled) { settled = true; enterPseudo(); }
+            });
+            setTimeout(verifyOrFallback, 250);
+          } else {
+            setTimeout(verifyOrFallback, 150);
+          }
+        } catch (__) {
+          enterPseudo();
+        }
+      }
+    } else {
+      enterPseudo();
+    }
+  } else if (isNativeFs) {
+    el.classList.remove("is-pseudo-fs");
+    const ex = document.exitFullscreen || document.webkitExitFullscreen;
+    if (ex) {
+      try {
+        const res = ex.call(document);
+        if (res && typeof res.catch === "function") res.catch(() => {});
+      } catch (_) {}
+    }
+    setTimeout(syncFullscreenIcon, 150);
+  } else {
+    el.classList.remove("is-pseudo-fs");
+    syncFullscreenIcon();
+  }
+}
+function syncFullscreenIcon() {
+  const el = document.getElementById("treeView");
+  const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+  const isFs = !!(fsEl || (el && el.classList.contains("is-pseudo-fs")));
+  if (fsEl && el && fsEl !== el && !el.contains(fsEl)) {
+    el.classList.add("is-pseudo-fs");
+  }
+  if (!fsEl && el && !isFs) {
+    el.classList.remove("is-pseudo-fs");
+  }
+  document.body.classList.toggle("is-tree-fs", isFs);
+  document.getElementById("fsIconEnter").classList.toggle("hidden", isFs);
+  document.getElementById("fsIconExit").classList.toggle("hidden", !isFs);
+  const btn = document.getElementById("fsBtn");
+  btn.title = isFs ? "Exit full screen" : "Full screen";
+  btn.setAttribute("aria-label", isFs ? "Exit full screen" : "Full screen");
+}
+document.addEventListener("fullscreenchange", syncFullscreenIcon);
+document.addEventListener("webkitfullscreenchange", syncFullscreenIcon);
+
+function applyFilters() {
+  updateFilterBadge();
+  exitConnectionFocus(false);
+  closeAllDetails();
+  smoothRenderEverything();
+}
+
+document.getElementById("branchFilter").addEventListener("change", e => {
+  branchFilter = e.target.value;
+  updateBranchLabel();
+  applyFilters();
+});
+
+document.getElementById("genFilter").addEventListener("change", e => {
+  maxGenFilter = e.target.value === "all" ? null : parseInt(e.target.value, 10);
+  updateGenLabel();
+  applyFilters();
+});
+
+function updateRelLabel() {
+  const btn = document.getElementById("relBtn");
+  const lblCous = document.getElementById("lblCousins");
+  if (lblCous) lblCous.classList.toggle("is-disabled", !showAuntsUncles);
+  if (!btn) return;
+  if (showAuntsUncles && showCousins) btn.textContent = "Relationships Shown: All ▾";
+  else if (showAuntsUncles) btn.textContent = "Relationships Shown: Aunts and Uncles ▾";
+  else btn.textContent = "Relationships Shown: Direct Line Only ▾";
+}
+function toggleRelMenu(ev) {
+  if (ev) ev.stopPropagation();
+  const menu = document.getElementById("relMenu");
+  const btn = document.getElementById("relBtn");
+  const bar = document.getElementById("filterBar");
+  const open = !menu.classList.contains("is-open");
+  if (open && bar && !bar.classList.contains("is-collapsed")) bar.classList.add("is-overflow-visible");
+  menu.classList.toggle("is-open", open);
+  btn.setAttribute("aria-expanded", String(open));
+}
+function closeRelMenu() {
+  const menu = document.getElementById("relMenu");
+  const btn = document.getElementById("relBtn");
+  if (menu) menu.classList.remove("is-open");
+  if (btn) btn.setAttribute("aria-expanded", "false");
+}
+document.addEventListener("click", e => {
+  const wrap = document.getElementById("relWrap");
+  if (wrap && !wrap.contains(e.target)) closeRelMenu();
+});
+document.getElementById("chkAuntsUncles").addEventListener("change", e => {
+  showAuntsUncles = e.target.checked;
+  const chkCous = document.getElementById("chkCousins");
+  if (!showAuntsUncles) {
+    showCousins = false;
+    chkCous.checked = false;
+    chkCous.disabled = true;
+  } else {
+    chkCous.disabled = false;
+  }
+  updateRelLabel();
+  applyFilters();
+});
+document.getElementById("chkCousins").addEventListener("change", e => {
+  if (!showAuntsUncles) {
+    e.target.checked = false;
+    return;
+  }
+  showCousins = e.target.checked;
+  updateRelLabel();
+  applyFilters();
+});
+
+let zoom = 1;
+function applyZoom(z) {
+  zoom = Math.max(0.05, Math.min(2.0, +z.toFixed(3)));
+  const canvas = document.getElementById("canvas");
+  canvas.style.transform = `scale(${zoom})`;
+  // Compensate SVG stroke width & marriage dot radius when zoomed out so lines stay a
+  // crisp, uniform ~1.0px on screen instead of disappearing to subpixel rounding.
+  const lineW = Math.max(2, Math.min(20, +(1.0 / zoom).toFixed(2)));
+  const lineWLit = Math.max(3.4, +(lineW * 1.45).toFixed(2));
+  const dotR = Math.max(4, Math.min(18, +(1.7 / zoom).toFixed(2)));
+  canvas.style.setProperty("--line-w", lineW + "px");
+  canvas.style.setProperty("--line-w-lit", lineWLit + "px");
+  canvas.style.setProperty("--dot-r", dotR + "px");
+  document.getElementById("zoomLbl").textContent = Math.round(zoom * 100) + "%";
+}
+function zoomBy(d) { applyZoom(zoom + d); }
+function resetZoom() {
+  const vp = document.getElementById("viewport");
+  const canvas = document.getElementById("canvas");
+  if (canvas) canvas.style.margin = "0px";
+  applyZoom(1);
+  vp.scrollTo({
+    left: Math.max(0, (stageW - vp.clientWidth) / 2),
+    top: 0,
+    behavior: "smooth"
+  });
+}
+function fitToScreen() {
+  const vp = document.getElementById("viewport");
+  const canvas = document.getElementById("canvas");
+  const z = Math.min(1, (vp.clientWidth - 24) / stageW, (vp.clientHeight - 24) / stageH);
+  applyZoom(z);
+  if (canvas) {
+    const ml = Math.max(0, Math.round((vp.clientWidth - stageW * z) / 2));
+    const mt = Math.max(0, Math.round((vp.clientHeight - stageH * z) / 2));
+    canvas.style.margin = `${mt}px 0px 0px ${ml}px`;
+  }
+  vp.scrollLeft = 0;
+  vp.scrollTop = 0;
+  requestAnimationFrame(() => {
+    vp.scrollLeft = 0;
+    vp.scrollTop = 0;
+  });
+}
+
+function canvasPointAt(mx, my, z) {
+  const canvas = document.getElementById("canvas");
+  const cRect = canvas.getBoundingClientRect();
+  const vRect = vpEl.getBoundingClientRect();
+  return {
+    cx: ((vRect.left + mx) - cRect.left) / z,
+    cy: ((vRect.top + my) - cRect.top) / z
+  };
+}
+function applyAnchoredZoom(cx, cy, mx, my, next) {
+  const canvas = document.getElementById("canvas");
+  const z = Math.max(0.05, Math.min(2.0, +next.toFixed(3)));
+  const finalMl = stageW * z <= vpEl.clientWidth
+    ? Math.max(0, Math.round((vpEl.clientWidth - stageW * z) / 2))
+    : 0;
+  const finalMt = stageH * z <= vpEl.clientHeight
+    ? Math.max(0, Math.round((vpEl.clientHeight - stageH * z) / 2))
+    : 0;
+  canvas.style.margin = `${finalMt}px 0px 0px ${finalMl}px`;
+  applyZoom(z);
+  vpEl.scrollLeft = Math.max(0, cx * zoom + finalMl - mx);
+  vpEl.scrollTop  = Math.max(0, cy * zoom + finalMt - my);
+}
+
+// Smooth Mac trackpad Pinch-to-Zoom anchored at cursor
+let pTimer = null;
+const vpEl = document.getElementById("viewport");
+vpEl.addEventListener("wheel", e => {
+  if (!e.ctrlKey && !e.metaKey) return;
+  e.preventDefault();
+  const canvas = document.getElementById("canvas");
+  canvas.classList.add("pinching");
+  clearTimeout(pTimer);
+  pTimer = setTimeout(() => canvas.classList.remove("pinching"), 140);
+  const r = vpEl.getBoundingClientRect();
+  const mx = e.clientX - r.left, my = e.clientY - r.top;
+  const prev = zoom;
+  const next = Math.max(0.05, Math.min(2.0, +(prev * Math.exp(-e.deltaY * 0.008)).toFixed(3)));
+  if (next === prev) return;
+  const { cx, cy } = canvasPointAt(mx, my, prev);
+  applyAnchoredZoom(cx, cy, mx, my, next);
+}, { passive: false });
+
+// Two-finger pinch-to-zoom & pan for iPad (iPadOS Safari) and Android tablets
+let pinchActive = false;
+let pinchStartDist = 0;
+let pinchStartZoom = 1;
+let pinchAnchorX = 0;
+let pinchAnchorY = 0;
+let suppressTapUntil = 0;
+
+function touchDist(t1, t2) {
+  return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+}
+function touchMid(t1, t2, rect) {
+  return {
+    x: (t1.clientX + t2.clientX) / 2 - rect.left,
+    y: (t1.clientY + t2.clientY) / 2 - rect.top
+  };
+}
+
+vpEl.addEventListener("touchstart", e => {
+  if (e.touches.length === 2) {
+    pinchActive = true;
+    suppressTapUntil = Date.now() + 300;
+    const canvas = document.getElementById("canvas");
+    canvas.classList.add("pinching");
+    const r = vpEl.getBoundingClientRect();
+    const mid = touchMid(e.touches[0], e.touches[1], r);
+    pinchStartDist = Math.max(1, touchDist(e.touches[0], e.touches[1]));
+    pinchStartZoom = zoom;
+    const pt = canvasPointAt(mid.x, mid.y, pinchStartZoom);
+    pinchAnchorX = pt.cx;
+    pinchAnchorY = pt.cy;
+  }
+}, { passive: true });
+
+vpEl.addEventListener("touchmove", e => {
+  if (!pinchActive || e.touches.length !== 2) return;
+  e.preventDefault();
+  const r = vpEl.getBoundingClientRect();
+  const mid = touchMid(e.touches[0], e.touches[1], r);
+  const dist = touchDist(e.touches[0], e.touches[1]);
+  const next = Math.max(0.05, Math.min(2.0, +(pinchStartZoom * (dist / pinchStartDist)).toFixed(3)));
+  applyAnchoredZoom(pinchAnchorX, pinchAnchorY, mid.x, mid.y, next);
+}, { passive: false });
+
+function endPinch(e) {
+  if (!pinchActive) return;
+  if (!e.touches || e.touches.length < 2) {
+    pinchActive = false;
+    suppressTapUntil = Date.now() + 300;
+    document.getElementById("canvas").classList.remove("pinching");
+  }
+}
+vpEl.addEventListener("touchend", endPinch, { passive: true });
+vpEl.addEventListener("touchcancel", endPinch, { passive: true });
+
+// Prevent iPadOS Safari native page-pinch gesture inside the tree viewport (touch devices only so MacBook trackpad pinch stays intact)
+if (window.matchMedia("(pointer: coarse)").matches) {
+  ["gesturestart", "gesturechange", "gestureend"].forEach(evt => {
+    vpEl.addEventListener(evt, e => e.preventDefault(), { passive: false });
+  });
+}
+
+// Tap empty background canvas to exit Connection Focus mode
+vpEl.addEventListener("click", e => {
+  if (!focusedEdge || Date.now() < suppressTapUntil) return;
+  if (e.target === vpEl || e.target.id === "canvas" || e.target.id === "treeSvg") {
+    exitConnectionFocus(true);
+  }
+});
+
+let searchTimer = null;
+function applySearch() {
+  const q = document.getElementById("search").value.trim().toLowerCase();
+  document.querySelectorAll(".card").forEach(c => {
+    c.classList.remove("matched");
+    if (c.dataset.searchOpened === "1") {
+      const det = c.querySelector("details.nd");
+      if (det) det.open = false;
+      delete c.dataset.searchOpened;
+    }
+  });
+  if (!q) return;
+  const matches = [];
+  placed.forEach(it => {
+    const n = it.person;
+    const blob = [n.name, n.role, n.dates, n.pid, n.notes, n.quote, n.uncNote, ...Object.values(n.kv || {}), ...(n.sources || []).map(s => s.label)].filter(Boolean).join(" ").toLowerCase();
+    if (blob.includes(q)) matches.push(it);
+  });
+  const shouldAutoOpen = matches.length > 0 && matches.length <= 10 && q.length >= 2;
+  matches.forEach(it => {
+    const cd = document.getElementById("cd-" + it.key);
+    if (!cd) return;
+    cd.classList.add("matched");
+    if (shouldAutoOpen) {
+      const det = cd.querySelector("details.nd");
+      if (det && !det.open) {
+        det.open = true;
+        cd.dataset.searchOpened = "1";
+      }
+    }
+  });
+  if (matches.length > 0) {
+    const firstMatch = matches[0];
+    const canvas = document.getElementById("canvas");
+    if (canvas) canvas.style.margin = "0px";
+    applyZoom(1);
+    vpEl.scrollLeft = Math.max(0, firstMatch.x - vpEl.clientWidth / 2 + CARD_W / 2);
+    vpEl.scrollTop  = Math.max(0, firstMatch.y - vpEl.clientHeight / 2 + CARD_H / 2);
+  }
+}
+document.getElementById("search").addEventListener("input", () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(applySearch, 250);
+});
+document.getElementById("search").addEventListener("keydown", e => {
+  if (e.key === "Enter") { clearTimeout(searchTimer); applySearch(); }
+});
+document.getElementById("search").addEventListener("search", () => {
+  clearTimeout(searchTimer);
+  applySearch();
+});
+
+// ======================== WORLD MIGRATION MAP (Esri, No API Key!) ========================
+let mapInited = false, leafletMap = null, routeLayers = {}, activeLines = {}, playTimer = null;
+function switchView(v) {
+  const isTree = v === "tree";
+  document.body.classList.toggle("tree-mode", isTree);
+  document.getElementById("treeView").classList.toggle("hidden", !isTree);
+  document.getElementById("mapView").classList.toggle("hidden", isTree);
+  document.getElementById("tabTree").classList.toggle("active", isTree);
+  document.getElementById("tabMap").classList.toggle("active", !isTree);
+  if (!isTree) {
+    closeLegend();
+    if (!mapInited) initMap();
+    else setTimeout(() => leafletMap.invalidateSize(), 100);
+  }
+}
+function initMap() {
+  mapInited = true;
+  if (typeof L === "undefined") { document.getElementById("worldMap").innerHTML = "<div style='padding:2rem;text-align:center;'>Map library requires internet connection.</div>"; return; }
+  leafletMap = L.map("worldMap", { worldCopyJump: true }).setView([40, -35], 3);
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", { attribution: "Tiles &copy; Esri", maxZoom: 18 }).addTo(leafletMap);
+  const chips = document.getElementById("mapChips");
+  Object.entries(LINE_META).forEach(([k,m]) => {
+    activeLines[k] = true;
+    const b = document.createElement("button");
+    b.className = "map-chip";
+    b.innerHTML = `<i class="dot" style="background:${m.color}"></i>${m.label}`;
+    b.onclick = () => { activeLines[k] = !activeLines[k]; b.classList.toggle("off", !activeLines[k]); drawRoutes(); };
+    chips.appendChild(b);
+  });
+  drawRoutes();
+  document.getElementById("journeyList").innerHTML = [...JOURNEYS].sort((a,b)=>a.year-b.year).map(j =>
+    `<div class="jour-card" id="jc-${j.id}" style="border-left-color:${LINE_META[j.line].color}" onclick="focusJ('${j.id}')"><b>${j.name}</b><span>${j.span} · ${j.stops[0].place} → ${j.stops[j.stops.length-1].place}</span></div>`
+  ).join("");
+  mapPreset("atlantic");
+}
+function drawRoutes() {
+  Object.values(routeLayers).forEach(g => leafletMap.removeLayer(g));
+  routeLayers = {};
+  JOURNEYS.forEach(j => {
+    if (!activeLines[j.line]) return;
+    const col = LINE_META[j.line].color, g = L.layerGroup().addTo(leafletMap);
+    for (let i = 0; i < j.stops.length - 1; i++) {
+      L.polyline([j.stops[i].ll, j.stops[i+1].ll], { color: col, weight: 2.6, opacity: .82, dashArray: Math.abs(j.stops[i].ll[1]-j.stops[i+1].ll[1])>25?"6,6":null }).addTo(g);
+    }
+    j.stops.forEach((s,idx) => L.circleMarker(s.ll, { radius: 5, color: "#fff", weight: 1.5, fillColor: col, fillOpacity: .95 }).bindPopup(`<b>${j.name}</b><br>${idx+1}. ${s.place}<br>${s.note}`).addTo(g));
+    routeLayers[j.id] = g;
+  });
+}
+function focusJ(id, fromPlay = false) {
+  if (!fromPlay) stopPlay();
+  const j = JOURNEYS.find(x => x.id === id);
+  if (!j || !leafletMap) return;
+  leafletMap.flyToBounds(L.latLngBounds(j.stops.map(s=>s.ll)), { padding: [50,50], maxZoom: 9, duration: .8 });
+  const b = document.getElementById("stepBanner"); b.classList.remove("hidden");
+  b.innerHTML = `<b>${j.name}</b> (${j.span})<br>${j.stops.map((s,i)=>`${i+1}. ${s.place}`).join(" → ")}`;
+}
+function mapPreset(m) {
+  stopPlay();
+  document.getElementById("stepBanner").classList.add("hidden");
+  if (!leafletMap) return;
+  if (m==="world") leafletMap.flyTo([34,-5],2);
+  if (m==="atlantic") leafletMap.flyToBounds([[30,-85],[52,12]],{padding:[35,35]});
+  if (m==="midatlantic") leafletMap.flyToBounds([[36.4,-82.5],[39.5,-76]],{padding:[35,35]});
+  if (m==="newengland") leafletMap.flyToBounds([[42.1,-72.8],[42.5,-70.6]],{padding:[45,45]});
+}
+function stopPlay() { if (playTimer) { clearTimeout(playTimer); playTimer = null; } const b = document.getElementById("playBtn"); if (b) b.textContent = "▶ Play Journey"; }
+function togglePlayMigration() {
+  if (playTimer) { stopPlay(); return; }
+  const seq = [...JOURNEYS].sort((a,b)=>a.year-b.year); let i = 0;
+  document.getElementById("playBtn").textContent = "■ Stop";
+  const step = () => { const j = seq[i++]; if (!j) { stopPlay(); return; } focusJ(j.id, true); playTimer = setTimeout(step, 2400); };
+  step();
+}
+
+function applyTheme(theme) {
+  const t = theme === "light" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", t);
+  const sun = document.getElementById("iconSun");
+  const moon = document.getElementById("iconMoon");
+  const btn = document.getElementById("themeBtn");
+  if (sun) sun.classList.toggle("hidden", t !== "dark");
+  if (moon) moon.classList.toggle("hidden", t !== "light");
+  if (btn) {
+    const lbl = t === "dark" ? "Switch to light mode" : "Switch to dark mode";
+    btn.title = lbl;
+    btn.setAttribute("aria-label", lbl);
+  }
+}
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute("data-theme") || "dark";
+  const next = cur === "dark" ? "light" : "dark";
+  applyTheme(next);
+  try { localStorage.setItem("mft-theme", next); } catch (_) {}
+}
+(function initTheme() {
+  let saved = "dark";
+  try { saved = localStorage.getItem("mft-theme") || "dark"; } catch (_) {}
+  applyTheme(saved);
+})();
+
+
+function resetMapState() {
+  if (leafletMap) {
+    try { leafletMap.remove(); } catch (_) {}
+    leafletMap = null;
+  }
+  mapInited = false;
+  routeLayers = {};
+  activeLines = {};
+  stopPlay();
+  const chips = document.getElementById("mapChips");
+  if (chips) chips.innerHTML = "";
+  const list = document.getElementById("journeyList");
+  if (list) list.innerHTML = "";
+}
+
+function hydrateAndStart(data) {
+  META = data.meta || {};
+  P = data.P || {};
+  PEDIGREE_UNITS = data.PEDIGREE_UNITS || [];
+  COUSIN_EXTRAS = data.COUSIN_EXTRAS || {};
+  LINE_META = data.LINE_META || {};
+  JOURNEYS = data.JOURNEYS || [];
+
+  if (META.pageTitle) document.title = META.pageTitle;
+  const hdrTitle = document.getElementById("hdrTitle");
+  if (hdrTitle && META.headerTitle) hdrTitle.textContent = META.headerTitle;
+  const mapHeading = document.getElementById("mapHeading");
+  if (mapHeading && META.mapHeading) mapHeading.textContent = META.mapHeading;
+
+  resetMapState();
+  const authScreen = document.getElementById("authScreen");
+  const appShell = document.getElementById("appShell");
+  if (authScreen) authScreen.hidden = true;
+  if (appShell) appShell.hidden = false;
+  document.body.classList.add("tree-mode");
+
+  const genSel = document.getElementById("genFilter");
+  if (genSel) genSel.innerHTML = "";
+  initGenFilter();
+  updateBranchLabel();
+  updateRelLabel();
+  updateFilterBadge();
+  renderEverything();
+  appInitialized = true;
+}
+
+async function unlockTree(key) {
+  const authError = document.getElementById("authError");
+  const submitBtn = document.getElementById("submitBtn");
+  authError.hidden = true;
+  submitBtn.disabled = true;
+  submitBtn.textContent = "Loading…";
+  try {
+    const res = await fetch(ENDPOINT, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json"
+      },
+      body: JSON.stringify({ key }),
+      cache: "no-store"
+    });
+    if (res.status === 401) {
+      sessionStorage.removeItem(STORAGE_KEY);
+      authError.textContent = "Incorrect password. Please try again.";
+      authError.hidden = false;
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Unlock";
+      return;
+    }
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    sessionStorage.setItem(STORAGE_KEY, key);
+    hydrateAndStart(data);
+  } catch (err) {
+    authError.textContent = `Could not load family tree (${err.message}).`;
+    authError.hidden = false;
+    submitBtn.disabled = false;
+    submitBtn.textContent = "Unlock";
+  }
+}
+
+document.getElementById("authForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const keyInput = document.getElementById("keyInput");
+  const k = keyInput.value.trim();
+  if (k) unlockTree(k);
+});
+
+const savedKey = sessionStorage.getItem(STORAGE_KEY);
+if (savedKey) unlockTree(savedKey);
+
+</script>
 </body>
 </html>
