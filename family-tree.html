@@ -288,10 +288,11 @@
   .ms-menu {
     position: absolute;
     top: calc(100% + 5px);
-    right: 0;
-    left: auto;
+    left: 0;
+    right: auto;
     z-index: 80;
     min-width: 215px;
+    max-width: calc(100vw - 16px);
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 8px;
@@ -304,8 +305,13 @@
     visibility: hidden;
     pointer-events: none;
     transform: translateY(-6px) scale(0.97);
-    transform-origin: top right;
+    transform-origin: top left;
     transition: opacity .2s ease, transform .22s cubic-bezier(0.22, 1, 0.36, 1), visibility .2s ease;
+  }
+  .ms-menu.align-right {
+    left: auto;
+    right: 0;
+    transform-origin: top right;
   }
   .ms-menu.is-open {
     opacity: 1;
@@ -2429,6 +2435,28 @@ document.getElementById("genFilter").addEventListener("change", e => {
   applyFilters();
 });
 
+function positionRelMenu() {
+  const wrap = document.getElementById("relWrap");
+  const menu = document.getElementById("relMenu");
+  if (!wrap || !menu) return;
+  menu.classList.remove("align-right");
+  menu.style.left = "";
+  menu.style.right = "";
+  const pad = 8;
+  const vw = document.documentElement.clientWidth || window.innerWidth;
+  const wrapRect = wrap.getBoundingClientRect();
+  const menuWidth = menu.offsetWidth;
+  if (wrapRect.left + menuWidth > vw - pad) {
+    if (wrapRect.right - menuWidth >= pad) {
+      menu.classList.add("align-right");
+    } else {
+      const targetLeft = Math.max(pad, vw - pad - menuWidth);
+      menu.style.left = `${Math.round(targetLeft - wrapRect.left)}px`;
+    }
+  } else if (wrapRect.left < pad) {
+    menu.style.left = `${Math.round(pad - wrapRect.left)}px`;
+  }
+}
 function updateRelLabel() {
   const btn = document.getElementById("relBtn");
   const lblCous = document.getElementById("lblCousins");
@@ -2437,6 +2465,8 @@ function updateRelLabel() {
   if (showAuntsUncles && showCousins) btn.textContent = "Relationships Shown: All ▾";
   else if (showAuntsUncles) btn.textContent = "Relationships Shown: Aunts and Uncles ▾";
   else btn.textContent = "Relationships Shown: Direct Line Only ▾";
+  const menu = document.getElementById("relMenu");
+  if (menu && menu.classList.contains("is-open")) positionRelMenu();
 }
 function toggleRelMenu(ev) {
   if (ev) ev.stopPropagation();
@@ -2445,6 +2475,7 @@ function toggleRelMenu(ev) {
   const bar = document.getElementById("filterBar");
   const open = !menu.classList.contains("is-open");
   if (open && bar && !bar.classList.contains("is-collapsed")) bar.classList.add("is-overflow-visible");
+  if (open) positionRelMenu();
   menu.classList.toggle("is-open", open);
   btn.setAttribute("aria-expanded", String(open));
 }
@@ -2454,6 +2485,10 @@ function closeRelMenu() {
   if (menu) menu.classList.remove("is-open");
   if (btn) btn.setAttribute("aria-expanded", "false");
 }
+window.addEventListener("resize", () => {
+  const menu = document.getElementById("relMenu");
+  if (menu && menu.classList.contains("is-open")) positionRelMenu();
+});
 document.addEventListener("click", e => {
   const wrap = document.getElementById("relWrap");
   if (wrap && !wrap.contains(e.target)) closeRelMenu();
