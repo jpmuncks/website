@@ -7,6 +7,13 @@
 <title>Family Tree</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  try {
+    if (sessionStorage.getItem("family_tree_read_key")) {
+      document.documentElement.classList.add("has-saved-key");
+    }
+  } catch (_) {}
+</script>
 <style>
 
   :root,
@@ -965,6 +972,35 @@
     font-size: .8rem;
     color: var(--red-tx);
   }
+  .has-saved-key #authScreen {
+    display: none !important;
+  }
+  .auth-loading {
+    display: none;
+    min-height: 100vh;
+    min-height: 100dvh;
+    align-items: center;
+    justify-content: center;
+    gap: .65rem;
+    background: var(--bg);
+    color: var(--muted);
+    font-size: .9rem;
+    font-weight: 600;
+  }
+  .has-saved-key .auth-loading {
+    display: flex;
+  }
+  .auth-spinner {
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--border);
+    border-top-color: var(--pat);
+    border-radius: 50%;
+    animation: authSpin .75s linear infinite;
+  }
+  @keyframes authSpin {
+    to { transform: rotate(360deg); }
+  }
   #appShell {
     display: flex;
     flex-direction: column;
@@ -981,6 +1017,11 @@
 </style>
 </head>
 <body>
+
+<div id="loadingScreen" class="auth-loading" role="status" aria-live="polite">
+  <span class="auth-spinner" aria-hidden="true"></span>
+  <span>Loading family tree…</span>
+</div>
 
 <main id="authScreen" class="auth-screen">
   <div class="auth-card">
@@ -2795,6 +2836,7 @@ function hydrateAndStart(data) {
   if (mapHeading && META.mapHeading) mapHeading.textContent = META.mapHeading;
 
   resetMapState();
+  document.documentElement.classList.remove("has-saved-key");
   const authScreen = document.getElementById("authScreen");
   const appShell = document.getElementById("appShell");
   if (authScreen) authScreen.hidden = true;
@@ -2829,6 +2871,7 @@ async function unlockTree(key) {
     });
     if (res.status === 401) {
       sessionStorage.removeItem(STORAGE_KEY);
+      document.documentElement.classList.remove("has-saved-key");
       authError.textContent = "Incorrect password. Please try again.";
       authError.hidden = false;
       submitBtn.disabled = false;
@@ -2840,6 +2883,7 @@ async function unlockTree(key) {
     sessionStorage.setItem(STORAGE_KEY, key);
     hydrateAndStart(data);
   } catch (err) {
+    document.documentElement.classList.remove("has-saved-key");
     authError.textContent = `Could not load family tree (${err.message}).`;
     authError.hidden = false;
     submitBtn.disabled = false;
