@@ -654,11 +654,18 @@
       width: calc(100vw - 20px);
     }
   }
+  #canvasSizer {
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
   #canvas {
     transform-origin: top left;
-    position: relative;
+    position: absolute;
+    top: 0;
+    left: 0;
     will-change: transform, opacity;
-    transition: transform .36s cubic-bezier(0.22, 1, 0.36, 1), opacity .24s ease, margin .34s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform .36s cubic-bezier(0.22, 1, 0.36, 1), opacity .24s ease;
   }
   #canvas.pinching { transition: none; }
   #canvas.is-reflowing { opacity: 0; }
@@ -1103,9 +1110,11 @@
     </div>
   </div>
   <div id="viewport">
-    <div id="canvas">
-      <svg id="treeSvg"></svg>
-      <div id="nodesHost"></div>
+    <div id="canvasSizer">
+      <div id="canvas">
+        <svg id="treeSvg"></svg>
+        <div id="nodesHost"></div>
+      </div>
     </div>
   </div>
   <div class="graph-controls" role="group" aria-label="Zoom and view controls">
@@ -2132,7 +2141,7 @@ function hlEdge(fStr, tStr, force = false) {
 function fitHighlightedEdge(fStr, tStr) {
   const vp = document.getElementById("viewport");
   if (!savedFocusView) {
-    const cEl = document.getElementById("canvas");
+    const cEl = document.getElementById("canvasSizer");
     savedFocusView = {
       zoom,
       scrollLeft: vp.scrollLeft,
@@ -2168,6 +2177,7 @@ function fitHighlightedEdge(fStr, tStr) {
   const cx = (minX + maxX) / 2;
   const cy = (minY + maxY) / 2;
   const canvas = document.getElementById("canvas");
+  const sizer = document.getElementById("canvasSizer");
   // Add temporary edge margins during Connection Focus so even edge nodes
   // can scroll to the exact horizontal & vertical center of the viewport!
   const desiredLeft = cx * z - vp.clientWidth / 2;
@@ -2178,7 +2188,7 @@ function fitHighlightedEdge(fStr, tStr) {
   const maxScrollT = Math.max(0, stageH * z - vp.clientHeight);
   const padR = desiredLeft > maxScrollL ? Math.ceil(desiredLeft - maxScrollL) : 0;
   const padB = desiredTop > maxScrollT ? Math.ceil(desiredTop - maxScrollT) : 0;
-  canvas.style.margin = `${padT}px ${padR}px ${padB}px ${padL}px`;
+  if (sizer) sizer.style.margin = `${padT}px ${padR}px ${padB}px ${padL}px`;
   canvas.classList.add("pinching");
   applyZoom(z);
   requestAnimationFrame(() => {
@@ -2195,8 +2205,8 @@ function exitConnectionFocus(restoreView = true) {
   focusedEdge = null;
   savedFocusView = null;
   if (restoreView && prev) suppressHoverUntil = Date.now() + 500;
-  const canvas = document.getElementById("canvas");
-  if (canvas) canvas.style.margin = (restoreView && prev && prev.margin) ? prev.margin : "0px";
+  const sizer = document.getElementById("canvasSizer");
+  if (sizer) sizer.style.margin = (restoreView && prev && prev.margin) ? prev.margin : "0px";
   const pill = document.getElementById("focusPill");
   if (pill) pill.classList.remove("is-open");
   hlClear(true);
@@ -2434,7 +2444,12 @@ let zoom = 1;
 function applyZoom(z) {
   zoom = Math.max(0.05, Math.min(2.0, +z.toFixed(3)));
   const canvas = document.getElementById("canvas");
+  const sizer = document.getElementById("canvasSizer");
   canvas.style.transform = `scale(${zoom})`;
+  if (sizer) {
+    sizer.style.width = Math.ceil(stageW * zoom) + "px";
+    sizer.style.height = Math.ceil(stageH * zoom) + "px";
+  }
   // Compensate SVG stroke width & marriage dot radius when zoomed out so lines stay a
   // crisp, uniform ~1.0px on screen instead of disappearing to subpixel rounding.
   const lineW = Math.max(2, Math.min(20, +(1.0 / zoom).toFixed(2)));
@@ -2445,11 +2460,20 @@ function applyZoom(z) {
   canvas.style.setProperty("--dot-r", dotR + "px");
   document.getElementById("zoomLbl").textContent = Math.round(zoom * 100) + "%";
 }
-function zoomBy(d) { applyZoom(zoom + d); }
+function zoomBy(d) {
+  const vp = document.getElementById("viewport");
+  const sizer = document.getElementById("canvasSizer");
+  applyZoom(zoom + d);
+  if (sizer && vp) {
+    const ml = Math.max(0, Math.round((vp.clientWidth - stageW * zoom) / 2));
+    const mt = Math.max(0, Math.round((vp.clientHeight - stageH * zoom) / 2));
+    sizer.style.margin = `${mt}px 0px 0px ${ml}px`;
+  }
+}
 function resetZoom() {
   const vp = document.getElementById("viewport");
-  const canvas = document.getElementById("canvas");
-  if (canvas) canvas.style.margin = "0px";
+  const sizer = document.getElementById("canvasSizer");
+  if (sizer) sizer.style.margin = "0px";
   applyZoom(1);
   vp.scrollTo({
     left: Math.max(0, (stageW - vp.clientWidth) / 2),
@@ -2459,13 +2483,13 @@ function resetZoom() {
 }
 function fitToScreen() {
   const vp = document.getElementById("viewport");
-  const canvas = document.getElementById("canvas");
+  const sizer = document.getElementById("canvasSizer");
   const z = Math.min(1, (vp.clientWidth - 24) / stageW, (vp.clientHeight - 24) / stageH);
   applyZoom(z);
-  if (canvas) {
+  if (sizer) {
     const ml = Math.max(0, Math.round((vp.clientWidth - stageW * z) / 2));
     const mt = Math.max(0, Math.round((vp.clientHeight - stageH * z) / 2));
-    canvas.style.margin = `${mt}px 0px 0px ${ml}px`;
+    sizer.style.margin = `${mt}px 0px 0px ${ml}px`;
   }
   vp.scrollLeft = 0;
   vp.scrollTop = 0;
@@ -2485,7 +2509,7 @@ function canvasPointAt(mx, my, z) {
   };
 }
 function applyAnchoredZoom(cx, cy, mx, my, next) {
-  const canvas = document.getElementById("canvas");
+  const sizer = document.getElementById("canvasSizer");
   const z = Math.max(0.05, Math.min(2.0, +next.toFixed(3)));
   const finalMl = stageW * z <= vpEl.clientWidth
     ? Math.max(0, Math.round((vpEl.clientWidth - stageW * z) / 2))
@@ -2493,7 +2517,7 @@ function applyAnchoredZoom(cx, cy, mx, my, next) {
   const finalMt = stageH * z <= vpEl.clientHeight
     ? Math.max(0, Math.round((vpEl.clientHeight - stageH * z) / 2))
     : 0;
-  canvas.style.margin = `${finalMt}px 0px 0px ${finalMl}px`;
+  if (sizer) sizer.style.margin = `${finalMt}px 0px 0px ${finalMl}px`;
   applyZoom(z);
   vpEl.scrollLeft = Math.max(0, cx * zoom + finalMl - mx);
   vpEl.scrollTop  = Math.max(0, cy * zoom + finalMt - my);
@@ -2621,8 +2645,8 @@ function applySearch() {
   });
   if (matches.length > 0) {
     const firstMatch = matches[0];
-    const canvas = document.getElementById("canvas");
-    if (canvas) canvas.style.margin = "0px";
+    const sizer = document.getElementById("canvasSizer");
+    if (sizer) sizer.style.margin = "0px";
     applyZoom(1);
     vpEl.scrollLeft = Math.max(0, firstMatch.x - vpEl.clientWidth / 2 + CARD_W / 2);
     vpEl.scrollTop  = Math.max(0, firstMatch.y - vpEl.clientHeight / 2 + CARD_H / 2);
